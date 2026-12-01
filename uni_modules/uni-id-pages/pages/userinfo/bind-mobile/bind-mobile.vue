@@ -93,7 +93,7 @@
 	}
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 	@import "@/uni_modules/uni-id-pages/common/login-page.scss";
 
 	.uni-content {

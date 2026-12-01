@@ -44,7 +44,6 @@ async function openSession(browser, dist, width, hasTouch = false) {
     if (msg.text().startsWith("Loading the image 'https://cdn.dcloud.net.cn/img/shadow-grey.png' violates")) blockedShadow++
     else faults.push(msg.text())
   })
-  await page.clock.setFixedTime(new Date('2026-11-30T02:00:00Z'))
   const go = async key => {
     await page.mouse.move(2, height - 2)
     await page.goto(origin + routes[key], { waitUntil: 'load' })

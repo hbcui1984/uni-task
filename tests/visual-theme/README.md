@@ -60,10 +60,28 @@ ln -s "$R/tools" "$I/tools"
 
 微信开发构建完成后，在项目根目录运行 `node tests/visual-theme/mp.cjs`。它加载编译产物中的 Vuex、页面主题和底栏模块，用内存实现的宿主 API 校验主题恢复、四张图标的路径、再次显示时的失败重试以及切回默认色。
 
-## Web 登录页
+## Web 账号表单
 
-将运行中 Web 项目的本地地址传给 `login.cjs`。用例通过首页的登录拦截和登录页直达地址进入，点击输入行上沿并输入测试文字，检查焦点颜色及快捷登录的对齐，再切换到短信登录页。覆盖 390、689、690 和 1440px 两套配色。可选的第二个参数指定已存在的截图目录。
+`login.cjs` 使用本机 Chrome，在 1440、690、689、390px 上分别运行默认绿和晴空蓝。`WEB_URL` 取当前项目 HBuilderX Web 控制台的本机地址。在项目根目录运行，沿用上文的 Playwright 工具目录和 HBuilderX Node。
 
 ```sh
-NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/login.cjs "$WEB_URL" "$R"
+AUTH_OUT=$(mktemp -d "${TMPDIR%/}/uni-agent/web-auth.XXXXXX")
+mkdir "$AUTH_OUT/baseline" "$AUTH_OUT/after"
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/login.cjs "$WEB_URL" "$AUTH_OUT/baseline"
+# 产品样式生效后，在同一台机器复跑
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/login.cjs "$WEB_URL" "$AUTH_OUT/after"
+```
+
+每组在独立的未登录会话中依次访问账号登录、用户名注册、邮箱注册、返回登录、手机找回和邮箱找回，再切换短信与账号登录。桌面用底部链接或浏览器后退，窄屏用触摸和原有返回按钮。窄屏没有邮箱入口的两步使用 `uni.navigateTo`，保留当前文档。另直达邮箱注册、短信验证码输入页和管理员注册页。管理员页只测展示。
+
+桌面逐项测量 easyinput 外行、内容层、`uni-input` 和原生 `input`。外行高 44px，两个输入层须填满可用内容区，聚焦下划线占用的高度按实测扣除。在距上沿 2px 处点击，再键入一个字符，分别验证实际焦点、输入值和品牌色。检查还覆盖卡片与底部链接、标题样式、公开页面的导航、图形验证码的图文对齐，以及获取验证码按钮与可编辑区的边界。窄屏使用触摸验证输入、返回按钮和固定的快捷登录入口。
+
+测试仅放行开发服务器同源静态资源的 GET 请求，拦截 XHR、fetch、WebSocket 和 Service Worker。真实验证码组件的取图方法在浏览器测试上下文中返回 `DEMO` 离线图。图形验证码只输入 1 位，避开自动发送的 4 位条件。发送控件只做 Playwright `trial` 命中检查，表单保持未提交。
+
+带截图目录时，每组输出 11 张同名可对照的 PNG 和逐状态记录，汇总在 `report.json`。对照 `login` 与 `login-after-register` 可检查同一文档内返回登录后的变化，对照 `email` 与 `email-direct` 可检查懒加载样式的影响。脚本自动比较这两组的实测布局和样式，任一断言失败均返回非零退出码。
+
+`account-forms.cjs` 在离线构建中加载 13 个账号页面及图形验证码弹窗，使用内存夹具提供账号资料和验证码图。它在 690px 和 1440px 下检查两套主题，包括绑手机、设置和修改密码、实名认证、修改昵称弹窗、清除按钮的实际点击区域。每次复测会在指定目录下生成独立的报告和截图。
+
+```sh
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/account-forms.cjs "$AUTH_OUT"
 ```

@@ -94,6 +94,7 @@ async function main() {
     if (prior) report.environmentChanges = Object.keys(environment).filter(key => environment[key] !== prior.environment[key])
     const runs = await Promise.allSettled(widths.map(async width => {
       const session = await openSession(browser, dist, width, extra && width === 390)
+      await session.page.clock.setFixedTime(new Date('2026-11-30T02:00:00Z'))
       const row = report.widths[width] = {}
       const normal = path.join(dir, 'default')
       const take = phase => {

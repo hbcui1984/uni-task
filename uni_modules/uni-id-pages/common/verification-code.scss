@@ -1,0 +1,25 @@
+.box {
+	margin-top: 10px;
+}
+
+.short-code-btn {
+	/* #ifndef APP-NVUE */
+	display: flex;
+	white-space: nowrap;
+	cursor: pointer;
+	/* #endif */
+	align-self: stretch;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	padding: 0 10px;
+}
+
+.inner-text {
+	font-size: 14px;
+	color: #aaa;
+}
+
+.inner-text-active {
+	color: #04498c;
+}

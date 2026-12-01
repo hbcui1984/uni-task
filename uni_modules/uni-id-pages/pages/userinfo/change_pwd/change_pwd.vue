@@ -113,10 +113,10 @@
 	}
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 	@import "@/uni_modules/uni-id-pages/common/login-page.scss";
 
-	@media screen and (max-width: 690px) {
+	@media screen and (max-width: 689px) {
 		.uni-content{
 			margin-top: 15px;
 		}

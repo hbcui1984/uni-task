@@ -37,12 +37,11 @@
 	margin-left: calc(50% - 200px);
 	/* #endif */
 	/* #ifdef H5 */
-	margin: 0 auto;
+	margin: clamp(24px, 12vh, 100px) auto 24px;
 	position: relative;
-	top: 100px;
-	padding: 30px 40px 80px 40px;
+	padding: 30px 40px 16px;
 	max-width: 450px;
-	max-height: 450px;
+	font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
 	border-radius: 10px;
 	box-shadow: 0 0 20px #efefef;
 	background-color: #FFF;
@@ -67,36 +66,37 @@
 	  padding-bottom: 1px;
   }
 
-  .uni-content.login-card {
-    top: auto;
-    margin: clamp(24px, 12vh, 100px) auto 24px;
-    height: auto;
-    max-height: none;
-    padding-bottom: 16px;
-    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
-  }
-
-  .login-card .title {
+  .uni-content .title {
     font-size: var(--font-size-xxl, 20px);
     font-weight: 600;
   }
 
-  .login-card .input-box,
-  .login-card :deep(.input-box .uni-easyinput__content) {
+  .uni-content :deep(.input-box),
+  .uni-content :deep(.input-box .uni-easyinput__content),
+  .uni-content :deep(.captcha-box .captcha),
+  .uni-content :deep(.captcha-box .captcha-img-box) {
     border-radius: var(--radius-base, 6px);
   }
 
+  .uni-content :deep(.captcha-img-box) {
+    overflow: hidden;
+  }
+
+  .uni-content :deep(.captcha:focus-within) {
+    box-shadow: inset 0 -2px var(--color-primary);
+  }
+
   /* H5 的 uni-input 自带白底，整行底色和焦点下划线由 easyinput 外层绘制。 */
-  .login-card :deep(.input-box .uni-easyinput__content-input) {
+  .uni-content :deep(.input-box .uni-easyinput__content-input) {
     height: 100%;
     background-color: transparent;
   }
 
-  .login-card :deep(.input-box .uni-easyinput__placeholder-class) {
+  .uni-content :deep(.input-box .uni-easyinput__placeholder-class) {
     font-size: var(--font-size-base, 14px);
   }
 
-  .login-card :deep(.fab-login-box) {
+  .uni-content :deep(.fab-login-box) {
     position: static;
     margin: 0;
     width: 100%;

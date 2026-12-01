@@ -180,19 +180,21 @@
 	}
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 	@import "@/uni_modules/uni-id-pages/common/login-page.scss";
 	
-	@media screen and (max-width: 690px) {
+	@media screen and (max-width: 689px) {
 		.uni-content{
 			margin-top: 0;
 		}
 	}
 	@media screen and (min-width: 690px) {
+		/* #ifndef H5 */
 		.uni-content{
 			padding: 30px 40px;
 			max-height: 650px;
 		}
+		/* #endif */
 		.link-box {
 			/* #ifndef APP-NVUE */
 			display: flex;

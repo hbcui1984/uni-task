@@ -6,8 +6,8 @@
 				<uni-captcha :focus="focus" :scene="scene" v-model="val"></uni-captcha>
 			</view>
 			<view class="button-box">
-				<view @click="close" class="btn">取消</view>
-				<view @click="confirm" class="btn confirm">确认</view>
+				<view @click="close" class="captcha-action">取消</view>
+				<view @click="confirm" class="captcha-action confirm">确认</view>
 			</view>
 		</view>
 	</uni-popup>
@@ -124,17 +124,14 @@
 		align-items: center;
 		justify-content: space-around;
 	}
-	.button-box ,.btn{
-		height: 44px;
-		line-height: 44px;
-	}
-	.button-box .btn{
+	.captcha-action {
 		flex: 1;
-		margin: 1px;
+		line-height: 44px;
 		text-align: center;
+		cursor: pointer;
 	}
 	.button-box .confirm{
-		color: #007aff;
+		color: var(--color-primary, #007aff);
 		border-left: solid 1px #eee;
 	}
 </style>

@@ -1,6 +1,6 @@
 <!-- 免密登录页 -->
 <template>
-	<view class="uni-content login-card" :style="skinStyle">
+	<view class="uni-content" :style="skinStyle">
 		<view class="login-logo">
 			<image :src="logo"></image>
 		</view>
@@ -204,11 +204,13 @@
 <style lang="scss" scoped>
 	@import "@/uni_modules/uni-id-pages/common/login-page.scss";
 
+	/* #ifndef H5 */
 	@media screen and (min-width: 690px) {
 		.uni-content {
 			height: 350px;
 		}
 	}
+	/* #endif */
 
 	.mobile-login-agreement-layer {
 		position: absolute;

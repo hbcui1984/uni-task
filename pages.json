@@ -169,7 +169,9 @@
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/login/login-withoutpwd",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "",
+				"topWindow": false,
+				"leftWindow": false
 			}
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/login/login-withpwd",
@@ -181,7 +183,9 @@
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/login/login-smscode",
 			"style": {
-				"navigationBarTitleText": "手机验证码登录"
+				"navigationBarTitleText": "手机验证码登录",
+				"topWindow": false,
+				"leftWindow": false
 			}
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/register/register",
@@ -212,18 +216,24 @@
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/register/register-by-email",
 			"style": {
-				"navigationBarTitleText": "邮箱验证码注册"
+				"navigationBarTitleText": "邮箱验证码注册",
+				"topWindow": false,
+				"leftWindow": false
 			}
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/retrieve/retrieve-by-email",
 			"style": {
-				"navigationBarTitleText": "通过邮箱重置密码"
+				"navigationBarTitleText": "通过邮箱重置密码",
+				"topWindow": false,
+				"leftWindow": false
 			}
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/register/register-admin",
 			"style": {
 				"enablePullDownRefresh": false,
-				"navigationBarTitleText": "注册管理员账号"
+				"navigationBarTitleText": "注册管理员账号",
+				"topWindow": false,
+				"leftWindow": false
 			}
 		}, {
 			"path": "uni_modules/uni-id-pages/pages/userinfo/set-pwd/set-pwd",

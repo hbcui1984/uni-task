@@ -52,6 +52,16 @@ module.exports = function installFixture() {
     mixinDatacom: { props: { collection: { type: String, default: '' } } },
     getCurrentUserInfo: () => ({ uid: null, tokenExpired: 0 }),
     importObject(name) {
+      if (name === 'uni-id-co') return {
+        getAccountInfo: async () => ({ isPasswordSet: false }),
+        async loginBySms() {
+          calls.push({ method: 'loginBySms' })
+          throw { errCode: 'uni-id-captcha-required' }
+        }
+      }
+      if (name === 'uni-captcha-co') return { getImageCaptcha: async () => ({
+        captchaBase64: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="44"><text x="12" y="30" font-size="22">TEST</text></svg>')
+      }) }
       if (name === 'project-co') return { getMembersList: async () => structuredClone(people) }
       if (name === 'task-co') return { async changeState(id, status) {
         if (id !== 't-review' || status !== 2) throw Error('意外的离线状态变更')
