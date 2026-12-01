@@ -3,8 +3,8 @@
     <!-- 点击遮罩关闭下拉框 -->
     <view v-if="openAssigneeTaskId || openPriorityTaskId" class="dropdown-backdrop" @click="closeAllDropdowns"></view>
     <!-- 未分组任务 -->
-    <view class="task-group">
-      <uni-list class="task-list" v-if="ungroupedTasks.length > 0">
+    <view v-if="ungroupedTasks.length || isPC" class="task-group">
+      <uni-list class="task-list" v-if="ungroupedTasks.length > 0" :border="false">
         <view
           v-for="item in ungroupedTasks"
           :key="item._id"
@@ -32,7 +32,7 @@
           />
 
           <!-- PC端：原有布局 -->
-          <uni-list-item v-else :clickable="true">
+          <uni-list-item v-else :clickable="true" :custom-style="{ backgroundColor: 'transparent' }">
             <template v-slot:header>
               <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>
@@ -151,7 +151,7 @@
         </view>
       </view>
       <view class="group-content" v-show="!collapsedGroups[group._id]">
-      <uni-list class="task-list" v-if="group.tasks?.length > 0">
+      <uni-list class="task-list" v-if="group.tasks?.length > 0" :border="false">
         <view
           v-for="item in group.tasks"
           :key="item._id"
@@ -179,7 +179,7 @@
           />
 
           <!-- PC端：原有布局 -->
-          <uni-list-item v-else :clickable="true">
+          <uni-list-item v-else :clickable="true" :custom-style="{ backgroundColor: 'transparent' }">
             <template v-slot:header>
               <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>
@@ -278,12 +278,14 @@
 
 <script>
 import { formatDeadline, isOverdue, getPriorityText, getAvatarColor } from '@/utils/task.js'
+import { BREAKPOINTS } from '@/utils/responsive.js'
 import TaskItem from '@/components/TaskItem/TaskItem.vue'
 
 export default {
   name: 'TaskList',
   components: { TaskItem },
   props: {
+    windowWidth: { type: Number, required: true },
     tasks: {
       type: Array,
       default: () => []
@@ -347,18 +349,20 @@ export default {
       return mapped
     },
     isPC() {
-      // 判断是否为PC端
-      const systemInfo = uni.getSystemInfoSync()
-
-      // H5环境下，通过屏幕宽度判断
       // #ifdef H5
-      return systemInfo.windowWidth >= 768
+      return this.windowWidth >= BREAKPOINTS.MOBILE
       // #endif
 
       // 非H5环境，通过平台判断
       // #ifndef H5
+      const systemInfo = uni.getSystemInfoSync()
       return systemInfo.platform === 'windows' || systemInfo.platform === 'mac' || systemInfo.platform === 'linux'
       // #endif
+    }
+  },
+  watch: {
+    isPC(value) {
+      if (!value) this.closeAllDropdowns()
     }
   },
   methods: {
@@ -616,7 +620,6 @@ export default {
 @import '@/common/_priority.scss';
 
 .task-list-container {
-  padding: 0 12px 12px 12px;
   position: relative;
 }
 
@@ -632,16 +635,15 @@ export default {
 }
 
 .task-group {
-  margin-bottom: 24px;
-  background-color: #ffffff;
-  border-radius: 8px;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   overflow: visible;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-  transition: all 0.25s ease;
+  box-shadow: var(--shadow-sm);
 }
 
-.task-group:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+.task-group + .task-group {
+  margin-top: var(--list-gap);
 }
 
 /* 任务项包装器 - 用于悬浮操作 */
@@ -656,8 +658,8 @@ export default {
 /* PC端悬浮操作按钮 */
 .task-hover-actions {
   position: absolute;
-  left: -70px;
-  top: 50%;
+  right: 12px;
+  top: 0;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
@@ -669,10 +671,12 @@ export default {
   opacity: 0;
   transition: all 0.2s ease;
   z-index: 10;
+  visibility: hidden;
 }
 
 .task-item-wrapper:hover .task-hover-actions {
   opacity: 1;
+  visibility: visible;
 }
 
 .hover-action-btn {
@@ -712,6 +716,7 @@ export default {
   background-color: var(--color-accent-mist, #f8faf8);
   border-bottom: 1px solid #e9ecef;
   border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -1191,6 +1196,15 @@ export default {
 }
 
 /* TaskList - 列表项优化 */
+.task-group .task-list,
+.task-list .task-item-mobile {
+  background-color: transparent;
+}
+
+.task-list .task-item-wrapper:last-child .task-item-mobile {
+  border-bottom: 0;
+}
+
 .task-list .uni-list-item {
   transition: all 0.25s ease;
   overflow: visible !important;
@@ -1216,7 +1230,7 @@ export default {
   overflow: visible !important;
 }
 
-.task-list .uni-list-item:hover {
+.task-list .task-item-wrapper:hover {
   background-color: var(--color-bg-hover);
 }
 
@@ -1248,4 +1262,4 @@ export default {
   border-color: #fff !important;
 }
 /* #endif */
-</style> 
+</style>

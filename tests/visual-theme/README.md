@@ -40,6 +40,21 @@ git -C "$BEFORE" -c core.quotepath=false diff --name-only
 - `after-*/roundtrip/` 通过设置入口切回 `default` 并刷新后采样，与同一构建的初始默认主题比较全部页面，包括入口可见的设置整页。
 - `report.json` 记录每个状态的差异像素数、像素总数、差异外接矩形和样式属性前后值。`diff-baseline/` 与 `diff-roundtrip/` 中的红点标出每个不同的 RGBA 像素，阈值为零。失败返回非零退出码，并保留截图、部分样式或 `compiler.log` 供定位。
 
+## 项目与任务列表布局
+
+`list-layout.cjs` 在 320、375、390、767、768、799、800、1200、1440、1920px 各测 Vue 绿、晴空蓝。每组点击 `Orchid Studio` 进入任务列表，打开筛选，折叠再展开 `Design QA`，点击返回。1440px 的两页还在原会话中依次缩放到 799、390、800、1440px，并与同宽首次进入的边界比较。
+
+```sh
+# 修前取证，BEFORE_DIST 是 build.cjs 已编译的旧版离线 dist
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/list-layout.cjs "$R" "$BEFORE_DIST"
+# 修后重新编译当前工作树并验收
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/list-layout.cjs "$R"
+```
+
+`layout-before-*` 或 `layout-after-*` 保存截图和 `report.json`。`[left, right]` 为视口内的 CSS 像素坐标，几何容差 1px。手机导航与沉浸页头可以全宽，项目卡、任务组、窄屏操作栏和底部入口须对齐。桌面从 800px 起检查两页渐变、内外边距、按钮归属和主副标题层级，H5 任务行从 768px 起切换。两种运行方式都按修后布局判定，有偏差即返回非零。
+
+修后选择器沿用两页根 `.workspace-list-page`、项目页头 `.workspace-list-header` 和桌面任务页头 `.pc-page-header.workspace-list-header`。61 状态与表单套件的 `baseline`、`repeat` 支持历史页面，`after` 按新页头采样。
+
 ## 表单交互
 
 `interactions` 套件在 `390px` 和 `1440px` 各采 8 个状态。为它创建独立的临时目录并复用已有工具链接。

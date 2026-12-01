@@ -3,6 +3,16 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const fixture = require('./fixture.cjs')
 
+const projectHeader = '.workspace-list-page .workspace-list-header'
+const taskHeader = '.pc-page-header.workspace-list-header'
+
+async function listHeaders(session) {
+  if (session.baseline && !await session.page.locator('.workspace-list-page:visible').count()) {
+    return { project: '.uni-header', toolbar: '.container > .task-actions' }
+  }
+  return { project: projectHeader, toolbar: taskHeader }
+}
+
 const origin = 'http://127.0.0.1:48291'
 const routes = { projects: '/pages/opendb-projects/list', tasks: '/pages/opendb-task/list?id=p-one&name=Orchid%20Studio',
   detail: '/pages/opendb-task/detail?id=t-review&pid=p-one', login: '/uni_modules/uni-id-pages/pages/login/login-withpwd',
@@ -54,19 +64,22 @@ async function openSession(browser, dist, width, hasTouch = false) {
 const properties = ['color', 'backgroundColor', 'backgroundImage', 'borderTopColor', 'borderTopWidth', 'borderRadius',
   'boxShadow', 'outlineColor', 'fill', 'opacity', 'transform', 'fontFamily', 'fontWeight', 'fontSize', 'lineHeight', 'padding', 'display']
 
-async function sample(session, dir, scenarios = samplePages) {
-  const { page, width } = session
-  const styles = {}
-  const one = s => page.locator(s).first()
-  const settle = () => page.evaluate(async () => {
+function settle(page) {
+  return page.evaluate(async () => {
     await document.fonts.ready
     await Promise.allSettled([...document.images].filter(img => img.currentSrc && img.loading !== 'lazy').map(img => img.decode()))
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
     const animations = document.getAnimations().filter(a => Number.isFinite(a.effect.getComputedTiming().endTime))
     await Promise.allSettled(animations.map(a => a.finished))
   })
+}
+
+async function sample(session, dir, scenarios = samplePages) {
+  const { page, width } = session
+  const styles = {}
+  const one = s => page.locator(s).first()
   const shot = async (name, selectors, clip, record = true) => {
-    await settle()
+    await settle(page)
     const target = clip ? one(clip) : page
     const options = { animations: 'disabled', caret: 'hide' }
     let previous = await target.screenshot(options)
@@ -116,17 +129,19 @@ async function samplePages(session, shot, dir) {
     await go('projects')
     await page.getByText('Paper Atlas', { exact: true }).waitFor()
     const tab = '.uni-tabbar__item:has-text("项目")'
-    await shot('projects', ['.uni-header', '.uni-header .uni-button', '.uni-list-item', '.archived-link',
+    const headers = await listHeaders(session)
+    const projectButton = `${headers.project} .uni-button`
+    await shot('projects', [headers.project, projectButton, '.uni-list-item', '.archived-link',
       ...(width < 800 ? [tab + ' .uni-tabbar__label', tab + ' img'] : ['.navbar .nav-item'])])
-    await one('.uni-header .uni-button').hover()
-    await shot('projects-hover', ['.uni-header .uni-button:hover'])
+    await one(projectButton).hover()
+    await shot('projects-hover', [projectButton + ':hover'])
 
     await go('tasks')
     await page.getByText('Review navigation', { exact: true }).waitFor()
     assert.equal(await page.locator('.task-item-wrapper').count(), 3)
     const wide = width >= 800
     const pcRows = width >= 768
-    const toolbar = wide ? '.container > .task-actions' : '.mobile-task-header'
+    const toolbar = wide ? headers.toolbar : '.mobile-task-header'
     const trigger = wide ? '.filter-trigger' : '.mobile-filter-btn'
     const checkbox = '.task-item-wrapper .uni-checkbox-input'
     assert.equal(await one('.pc-page-header').isVisible(), wide)
@@ -204,4 +219,4 @@ async function samplePages(session, shot, dir) {
     await shot('settings-login', ['.bottom-back', '.bottom-back-text'], '.bottom-back')
 }
 
-module.exports = { openSession, sample, routes }
+module.exports = { openSession, sample, routes, listHeaders, projectHeader, taskHeader, settle }

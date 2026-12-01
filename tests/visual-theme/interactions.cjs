@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
+const { listHeaders } = require('./browser.cjs')
 
 const blue = 'rgb(52, 120, 212)'
 const priorities = [
@@ -82,7 +83,8 @@ async function scenarios(session, shot) {
 
   await go('projects')
   await page.getByText('Paper Atlas', { exact: true }).waitFor()
-  await one('.uni-header .uni-button').click()
+  const headers = await listHeaders(session)
+  await one(`${headers.project} .uni-button`).click()
   await page.waitForURL('**/pages/opendb-projects/add')
   const projectField = '.uni-container .uni-easyinput__content'
   const projectButton = '.uni-button-group .uni-button'

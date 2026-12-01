@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process')
 const { createRequire } = require('node:module')
 const build = require('./build.cjs')
 const compare = require('./compare.cjs')
-const { openSession, sample } = require('./browser.cjs')
+const { openSession, sample, projectHeader, taskHeader } = require('./browser.cjs')
 const interactions = require('./interactions.cjs')
 
 async function toggle(session, theme) {
@@ -45,12 +45,12 @@ function blueChecks(normal, blue, width, extra) {
     ['task-focus-text', '.task-add-page .uni-easyinput__content .content-clear-icon', 'color'],
     ...(width < 800 ? [['fab-actions', '.mobile-fab .uni-fab__circle', 'backgroundColor']] : [])
   ] : [
-    ['projects', '.uni-header', 'backgroundImage'], ['login', '.uni-btn', 'backgroundColor'],
+    ['projects', projectHeader, 'backgroundImage'], ['login', '.uni-btn', 'backgroundColor'],
     ['tasks', '.task-item-wrapper .uni-checkbox-input', 'borderTopColor'],
     ['checkbox-checked', '.subtask-checkbox .uni-checkbox-input:has(svg) svg path', 'fill'],
     ['filter', '.filter-popup__btn--confirm', 'backgroundColor'], ['select-hover', '.uni-select__selector-item:hover', 'color']
   ]
-  if (!extra) checks.push(width >= 800 ? ['tasks', '.container > .task-actions', 'backgroundImage'] :
+  if (!extra) checks.push(width >= 800 ? ['tasks', taskHeader, 'backgroundImage'] :
     ['projects', '.uni-tabbar__item:has-text("项目") .uni-tabbar__label', 'color'])
   return checks.map(([state, selector, property]) => {
     const before = normal[state][selector][property]
@@ -94,6 +94,7 @@ async function main() {
     if (prior) report.environmentChanges = Object.keys(environment).filter(key => environment[key] !== prior.environment[key])
     const runs = await Promise.allSettled(widths.map(async width => {
       const session = await openSession(browser, dist, width, extra && width === 390)
+      session.baseline = mode !== 'after'
       await session.page.clock.setFixedTime(new Date('2026-11-30T02:00:00Z'))
       const row = report.widths[width] = {}
       const normal = path.join(dir, 'default')

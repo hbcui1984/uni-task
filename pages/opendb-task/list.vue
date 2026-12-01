@@ -12,10 +12,10 @@
  * 路由：/pages/opendb-task/list?id={projectId}&name={projectName}
 -->
 <template>
-	<view class="container task-list-page" :style="skinStyle">
+	<view class="workspace-list-page task-list-page" :style="skinStyle">
 		<!-- 自定义导航栏（仅移动端非微信小程序显示） -->
 		<!-- #ifndef MP-WEIXIN -->
-		<CustomNavBar v-if="!isWideScreen" :title="project_name" subtitle="任务管理">
+		<CustomNavBar v-if="!isWideScreen" class="task-navigation" :title="project_name" subtitle="任务管理">
 			<template #right>
 				<view class="nav-action-btn" @click="openProjectMenu">
 					<uni-icons type="more-filled" size="20" :color="skin.primary"></uni-icons>
@@ -24,46 +24,31 @@
 		</CustomNavBar>
 		<!-- #endif -->
 
-		<!-- PC端页面标题栏 -->
-		<view v-if="isWideScreen" class="pc-page-header">
-			<view class="pc-header-left">
-				<view class="pc-back-btn" @click="goBack">
-					<uni-icons type="left" size="18" :color="skin.primary"></uni-icons>
-				</view>
-				<view class="pc-header-title">
-					<text class="pc-title">{{ project_name }}</text>
-					<text class="pc-subtitle">任务管理</text>
-				</view>
+		<view v-if="isWideScreen" class="workspace-list-header pc-page-header">
+			<button class="workspace-action header-icon pc-back-btn" aria-label="返回项目列表" @click="goBack">
+				<uni-icons type="left" size="18" color="#fff" />
+			</button>
+			<view class="workspace-heading">
+				<text class="workspace-title">{{ project_name || '项目任务' }}</text>
+				<text class="workspace-subtitle">任务管理</text>
 			</view>
-			<view class="pc-header-right">
-				<view class="nav-action-btn" @click="openProjectMenu">
-					<uni-icons type="more-filled" size="20" :color="skin.primary"></uni-icons>
-				</view>
-			</view>
-		</view>
-
-		<!-- 任务操作栏 - PC端完整版 -->
-		<view class="task-actions" v-if="isWideScreen">
-			<view class="task-actions__left">
-				<view class="task-label">任务</view>
-				<view class="task-btns">
-					<button type="primary" @click="addTask()" class="add-task-btn" size="mini">
-						<uni-icons type="plusempty" size="12" :color="skin.primary"></uni-icons>
-						<text>任务</text>
-					</button>
-					<button type="default" @click="addGroup" class="add-group-btn" size="mini">
-						<uni-icons type="folder-add" size="12" color="#fff"></uni-icons>
-						<text>分组</text>
-					</button>
-				</view>
-			</view>
-			<view
-				class="filter-trigger"
-				:class="{ 'filter-trigger--active': hasActiveFilter }"
-				@click="openFilterPopup"
-			>
-				<uni-icons type="settings" size="18" color="#fff"></uni-icons>
-				<view v-if="hasActiveFilter" class="filter-badge"></view>
+			<view class="header-actions">
+				<button class="workspace-action add-task-btn" @click="addTask()">
+					<uni-icons type="plusempty" size="14" :color="skin.darker" />
+					<text>新建任务</text>
+				</button>
+				<button class="workspace-action add-group-btn" @click="addGroup">
+					<uni-icons type="folder-add" size="14" color="#fff" />
+					<text>新建分组</text>
+				</button>
+				<button class="workspace-action header-icon filter-trigger" :class="{ 'filter-trigger--active': hasActiveFilter }"
+					aria-label="筛选任务" @click="openFilterPopup">
+					<uni-icons type="settings" size="18" color="#fff" />
+					<view v-if="hasActiveFilter" class="filter-badge"></view>
+				</button>
+				<button class="workspace-action header-icon" aria-label="项目菜单" @click="openProjectMenu">
+					<uni-icons type="more-filled" size="20" color="#fff" />
+				</button>
 			</view>
 		</view>
 
@@ -73,7 +58,7 @@
 				<text>任务列表</text>
 				<text class="task-total-count" v-if="taskList.length">({{ taskList.length }})</text>
 			</view>
-				<view class="mobile-header-actions">
+			<view class="mobile-header-actions">
 				<view
 					class="mobile-filter-btn"
 					:class="{ 'mobile-filter-btn--active': hasActiveFilter }"
@@ -134,6 +119,7 @@
 		</view>
 		<view v-else>
 			<TaskList
+				:window-width="windowWidth"
 				:tasks="taskList"
 				:groups="groupList"
 				:members="members"
@@ -155,11 +141,11 @@
 
 		<!-- 底部快捷链接 -->
 		<view class="bottom-links">
-			<view class="bottom-link" @click="goToArchivedGroups">
+			<view class="workspace-list-link bottom-link" @click="goToArchivedGroups">
 				<uni-icons type="folder" size="16" color="#6c757d"></uni-icons>
 				<text>已归档清单</text>
 			</view>
-			<view class="bottom-link" @click="goToCompletedTasks">
+			<view class="workspace-list-link bottom-link" @click="goToCompletedTasks">
 				<uni-icons type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 				<text>已完成任务</text>
 			</view>
@@ -259,7 +245,7 @@
 	import TaskQuickEdit from '@/components/TaskQuickEdit/TaskQuickEdit.vue'
 	import errorHandler from '@/utils/errorHandler.js'
 	import performanceUtils from '@/utils/performance.js'
-	import { responsiveMixin } from '@/utils/responsive.js'
+	import { BREAKPOINTS, getWindowWidth } from '@/utils/responsive.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 
@@ -269,9 +255,9 @@
 			TaskList,
 			TaskQuickEdit
 		},
-		mixins: [responsiveMixin],
 		data() {
 			return {
+				windowWidth: getWindowWidth(),
 				project_name: '',
 				project_id: '',
 				taskList: [],
@@ -310,6 +296,9 @@
 			}
 		},
 		computed: {
+			isWideScreen() {
+				return this.windowWidth >= BREAKPOINTS.TABLET
+			},
 			fabPattern() {
 				return { buttonColor: this.skin.primary, iconColor: '#fff' }
 			},
@@ -347,7 +336,11 @@
 				}
 			})
 		},
+		onResize({ size }) {
+			this.windowWidth = size.windowWidth
+		},
 		onShow() {
+			this.windowWidth = getWindowWidth()
 			// 只有标记了需要刷新时才刷新（从新增/编辑页面返回时）
 			if (this.needRefresh && this.project_id) {
 				this.loadTaskList()
@@ -1162,84 +1155,35 @@
 </script>
 
 <style scoped>
-.container {
-	padding: 0 24px;
-	padding-bottom: 24px;
-	background-color: #f7f8fa;
-	min-height: 100vh;
-	max-width: 1200px;
-	margin: 0 auto;
-	box-sizing: border-box;
+/* #ifndef MP-WEIXIN */
+@media (max-width: 799px) {
+	.task-list-page { padding-top: 0; }
+	.task-navigation { margin: 0 calc(0px - var(--list-gutter)); }
 }
+/* #endif */
 
-/* 移动端适配 */
-@media (max-width: 767px) {
-	.container {
-		padding: 0 12px;
-		padding-bottom: calc(12px + var(--safe-area-bottom, 0px));
-	}
-}
-
-/* 大屏幕适配 */
-@media (min-width: 1200px) {
-	.container {
-		padding: 0 40px;
-		padding-bottom: 40px;
-	}
-}
-
-/* ===== PC端页面标题栏 ===== */
-.pc-page-header {
+.header-actions {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	padding: 16px 0;
-	margin-bottom: 8px;
+	gap: var(--spacing-sm);
 }
 
-.pc-header-left {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+.workspace-list-header .header-icon,
+.workspace-list-header .add-group-btn {
+	background-color: rgba(255, 255, 255, 0.14);
+	border-color: rgba(255, 255, 255, 0.55);
+	color: var(--color-white);
 }
 
-.pc-back-btn {
-	width: 36px;
-	height: 36px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 8px;
-	background-color: var(--color-bg-active);
-	cursor: pointer;
-	transition: all 0.2s ease;
+.workspace-list-header .header-icon {
+	width: 38px;
+	padding: 0;
 }
 
-.pc-back-btn:hover {
-	background-color: var(--color-primary-soft);
-}
-
-.pc-header-title {
-	display: flex;
-	flex-direction: column;
-}
-
-.pc-title {
-	font-size: 18px;
-	font-weight: 600;
-	color: #2c3e50;
-}
-
-.pc-subtitle {
-	font-size: 12px;
-	color: #6c757d;
-	margin-top: 2px;
-}
-
-.pc-header-right {
-	display: flex;
-	align-items: center;
-	gap: 8px;
+.workspace-list-header .header-icon:hover,
+.workspace-list-header .add-group-btn:hover,
+.workspace-list-header .filter-trigger--active {
+	background-color: rgba(255, 255, 255, 0.28);
 }
 
 /* ===== 导航栏操作按钮 ===== */
@@ -1266,227 +1210,26 @@
 /* 底部快捷链接 */
 .bottom-links {
 	display: flex;
-	gap: 12px;
-	margin: 24px var(--spacing-base);
-}
-
-/* 移动端底部链接 */
-@media (max-width: 767px) {
-	.bottom-links {
-		gap: 8px;
-		margin: 16px 0;
-	}
-
-	.bottom-link {
-		padding: 12px 14px;
-		border-radius: 8px;
-	}
-
-	.bottom-link text {
-		font-size: 13px;
-	}
-}
-
-.bottom-link {
-	flex: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	padding: 14px 20px;
-	background-color: #ffffff;
-	border-radius: 10px;
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-	cursor: pointer;
-	transition: all 0.25s ease;
-}
-
-.bottom-link:hover {
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-	transform: translateY(-1px);
-}
-
-.bottom-link:first-child:hover {
-	background-color: #f8f9fa;
-}
-
-.bottom-link:last-child:hover {
-	background-color: var(--color-bg-hover);
-}
-
-.bottom-link text {
-	font-size: 14px;
-	font-weight: 500;
-}
-
-.bottom-link:first-child text {
-	color: #6c757d;
+	gap: var(--spacing-sm);
+	margin-top: var(--list-gap);
 }
 
 .bottom-link:last-child text {
 	color: var(--color-primary);
 }
 
-/* 任务操作栏 */
-.task-actions {
-	margin: var(--spacing-base);
-	margin-top: 20px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 18px 24px;
-	background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-	border-radius: 12px;
-	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.25);
-	transition: all 0.25s ease;
-}
-
-/* 移动端操作栏 */
-@media (max-width: 767px) {
-	.task-actions {
-		flex-wrap: wrap;
-		padding: 14px 16px;
-		gap: 12px;
-		margin: 12px 0;
-	}
-
-	.task-actions__left {
-		width: 100%;
-		justify-content: space-between;
-	}
-
-	.task-label {
-		font-size: 14px;
-	}
-
-	.task-label::before {
-		width: 3px;
-		height: 14px;
-		margin-right: 8px;
-	}
-
-	.task-btns {
-		gap: 8px;
-	}
-
-	.task-btns button.add-task-btn,
-	.task-btns button.add-group-btn {
-		padding: 6px 12px;
-		font-size: 12px;
-	}
-
-	.filter-trigger {
-		position: absolute;
-		right: 28px;
-		top: 14px;
-	}
-}
-
-.task-actions:hover {
-	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.35);
-	transform: translateY(-1px);
-}
-
-.task-actions__left {
-	display: flex;
-	align-items: center;
-	gap: 20px;
-}
-
-.task-label {
-	color: #ffffff;
-	font-weight: 600;
-	font-size: 16px;
-	display: flex;
-	align-items: center;
-}
-
-.task-label::before {
-	content: '';
-	display: inline-block;
-	width: 4px;
-	height: 18px;
-	background: rgba(255, 255, 255, 0.6);
-	margin-right: 10px;
-	border-radius: 2px;
-}
-
-.task-btns {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-
-.task-btns button.add-task-btn,
-.task-btns button.add-group-btn {
-	display: flex;
-	align-items: center;
-	gap: 5px;
-	border-radius: 8px;
-	font-weight: 600;
-	transition: all 0.25s ease;
-	font-size: 13px;
-	padding: 8px 16px;
-	line-height: 1;
-}
-
-.task-btns button.add-task-btn {
-	background-color: #ffffff;
-	border-color: #ffffff;
-	color: var(--color-primary);
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-}
-
-.task-btns button.add-task-btn:hover,
-.task-btns button.add-task-btn.button-hover {
-	background-color: var(--color-bg-hover);
-	transform: translateY(-2px);
-	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-}
-
-.task-btns button.add-group-btn {
-	background-color: rgba(255, 255, 255, 0.15);
-	color: #ffffff;
-	border: 1.5px solid rgba(255, 255, 255, 0.8);
-}
-
-.task-btns button.add-group-btn:hover,
-.task-btns button.add-group-btn.button-hover {
-	background-color: rgba(255, 255, 255, 0.25);
-	border-color: #ffffff;
-	transform: translateY(-2px);
-}
-
 .filter-trigger {
 	position: relative;
-	width: 32px;
-	height: 32px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 8px;
-	background-color: rgba(255, 255, 255, 0.15);
-	cursor: pointer;
-	transition: all 0.2s ease;
-}
-
-.filter-trigger:hover {
-	background-color: rgba(255, 255, 255, 0.25);
-}
-
-.filter-trigger--active {
-	background-color: rgba(255, 255, 255, 0.3);
 }
 
 .filter-badge {
 	position: absolute;
 	top: 4px;
 	right: 4px;
-	width: 8px;
-	height: 8px;
+	width: 6px;
+	height: 6px;
 	background-color: #ffcc00;
 	border-radius: 50%;
-	border: 2px solid var(--color-primary);
 }
 
 /* 筛选弹出层 */
@@ -1721,8 +1464,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 16px 4px;
-	margin-top: 8px;
+	padding: var(--spacing-base) 0;
 }
 
 .mobile-task-label {
