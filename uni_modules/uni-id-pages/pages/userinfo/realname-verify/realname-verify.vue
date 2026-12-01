@@ -1,5 +1,5 @@
 <template>
-  <view>
+  <view :style="skinStyle">
     <template v-if="isCertify">
       <uni-list>
         <uni-list-item class="item" title="姓名" :rightText="userInfo.realNameAuth.realName"></uni-list-item>

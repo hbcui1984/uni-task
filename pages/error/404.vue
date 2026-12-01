@@ -9,7 +9,7 @@
  * 路由：/pages/error/404?msg={errorMessage}
 -->
 <template>
-    <view>
+    <view :style="skinStyle">
         <view>
             <!-- 显示404错误页面标题 -->
             <text style="font-size: 25px;color: #333;">

@@ -11,7 +11,7 @@
  * 路由：/pages/opendb-task/list-archived?id={projectId}&name={projectName}
 -->
 <template>
-	<view class="container">
+	<view class="container" :style="skinStyle">
 		<!-- 自定义导航栏（仅移动端显示） -->
 		<CustomNavBar v-if="!isWideScreen" :title="project_name" subtitle="已归档清单"  />
 
@@ -19,7 +19,7 @@
 		<view v-else class="pc-page-header">
 			<view class="pc-header-left">
 				<view class="pc-back-btn" @click="goBack">
-					<uni-icons type="left" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="left" size="18" :color="skin.primary"></uni-icons>
 				</view>
 				<view class="pc-header-title">
 					<text class="pc-title">{{ project_name }}</text>
@@ -62,7 +62,7 @@
 					</view>
 					<view class="group-item__actions">
 						<view class="action-btn" @click.stop="restoreGroup(group)">
-							<uni-icons type="redo" size="18" color="#42b983"></uni-icons>
+							<uni-icons type="redo" size="18" :color="skin.primary"></uni-icons>
 						</view>
 						<view class="action-btn action-btn--danger" @click.stop="deleteGroup(group)">
 							<uni-icons type="trash" size="18" color="#e74c3c"></uni-icons>
@@ -382,12 +382,12 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 8px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	cursor: pointer;
 	transition: all 0.2s ease;
 
 	&:hover {
-		background-color: #d1f7e8;
+		background-color: var(--color-primary-soft);
 	}
 }
 
@@ -480,7 +480,7 @@
 
 .group-task-count {
 	font-size: 13px;
-	color: #42b983;
+	color: var(--color-primary);
 }
 
 .group-archived-date {
@@ -507,12 +507,12 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 8px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	cursor: pointer;
 	transition: all 0.2s ease;
 
 	&:hover {
-		background-color: #d1f7e8;
+		background-color: var(--color-primary-soft);
 	}
 }
 
@@ -570,7 +570,7 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 16px 20px;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 }
 
 .popup-title {
@@ -619,7 +619,7 @@
 	transition: background-color 0.2s ease;
 
 	&:hover {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 }
 

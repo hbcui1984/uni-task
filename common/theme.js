@@ -3,7 +3,7 @@
  * 统一的颜色、间距、字体等设计规范
  */
 
-export default {
+const theme = {
 	// ===== 主色系 =====
 	colors: {
 		// 主色 - Vue 绿色系
@@ -163,6 +163,70 @@ export default {
 		xl: '1200px',
 		xxl: '1400px',
 	},
+}
+
+export default theme
+
+export const skins = {
+	default: {
+		label: 'Vue 绿',
+		primary: theme.colors.primary, light: theme.colors.primaryLight, lighter: theme.colors.primaryLighter,
+		dark: theme.colors.primaryDark, darker: theme.colors.primaryDarker,
+		hover: theme.colors.bgHover, active: theme.colors.bgActive, soft: '#d1f7e8', faint: '#fafdfb'
+	},
+	blue: {
+		label: '晴空蓝',
+		primary: '#3478d4', light: '#5d99e7', lighter: '#8ab5ef', dark: '#2964b4', darker: '#214f91',
+		hover: '#f1f6ff', active: '#e4efff', soft: '#d7e7fc', faint: '#f9fbff',
+		mist: '#f7faff', wash: '#edf4ff', ink: '#214f91', emphasis: '#2964b4', softHover: '#bfdbfe'
+	}
+}
+
+export function normalizeSkin(name) {
+	return Object.prototype.hasOwnProperty.call(skins, name) ? name : 'default'
+}
+
+function rgb(hex) {
+	return hex.slice(1).match(/../g).map(value => parseInt(value, 16)).join(', ')
+}
+
+function variables(skin) {
+	return {
+		'--color-primary': skin.primary, '--color-primary-light': skin.light, '--color-primary-lighter': skin.lighter,
+		'--color-primary-dark': skin.dark, '--color-primary-darker': skin.darker,
+		'--color-bg-hover': skin.hover, '--color-bg-active': skin.active,
+		'--color-primary-soft': skin.soft, '--color-primary-faint': skin.faint,
+		'--color-primary-rgb': rgb(skin.primary), '--color-primary-dark-rgb': rgb(skin.dark),
+		'--color-primary-darker-rgb': rgb(skin.darker),
+		// 默认绿沿用各页面原有的渐变色阶，通过 CSS 变量的回退值还原。
+		'--color-accent-mist': skin.mist || 'initial', '--color-accent-wash': skin.wash || 'initial',
+		'--color-accent-ink': skin.ink || 'initial', '--color-accent-emphasis': skin.emphasis || 'initial',
+		'--color-accent-soft-hover': skin.softHover || 'initial',
+		'--shadow-primary': `0 4px 14px 0 rgba(${rgb(skin.primary)}, 0.2)`,
+		'--shadow-primary-lg': `0 8px 24px 0 rgba(${rgb(skin.primary)}, 0.25)`
+	}
+}
+
+export const skinVariables = {}
+const pageStyles = {}
+for (const [name, skin] of Object.entries(skins)) {
+	const values = variables(skin)
+	skinVariables[name] = values
+	pageStyles[name] = Object.entries(values).map(([key, value]) => `${key}:${value}`).join(';')
+}
+
+export const skinMixin = {
+	computed: {
+		skin() { return skins[this.$store.state.app.theme] },
+		skinStyle() {
+			// #ifdef H5
+			return ''
+			// #endif
+			// #ifndef H5
+			return pageStyles[this.$store.state.app.theme]
+			// #endif
+		}
+	}
 }
 
 /**

@@ -4,7 +4,7 @@
 			<view class="title-section">
 				<checkbox-group @change="handleStatusChange">
 					<label class="title-label">
-						<checkbox :checked="task.status == 2" :value="task.status + ''" color="#42b983" />
+						<checkbox :checked="task.status == 2" :value="task.status + ''" :color="skin.primary" />
 						<text class="title-text">{{ task.title }}</text>
 					</label>
 				</checkbox-group>
@@ -43,10 +43,10 @@ export default {
 
 <style scoped>
 .task-header {
-	border-bottom: 2px solid #e6fcf5;
+	border-bottom: 2px solid var(--color-bg-active);
 	margin-bottom: 16px;
 	padding-bottom: 16px;
-	background: linear-gradient(to right, rgba(66, 185, 131, 0.02), transparent);
+	background: linear-gradient(to right, rgba(var(--color-primary-rgb), 0.02), transparent);
 	padding: 16px;
 	margin: -16px -16px 16px -16px;
 	border-radius: 8px 8px 0 0;
@@ -95,8 +95,8 @@ export default {
 }
 
 .action-icon:hover {
-	color: #42b983;
-	background-color: #e6fcf5;
+	color: var(--color-primary);
+	background-color: var(--color-bg-active);
 	transform: translateY(-1px);
 }
 
@@ -106,13 +106,13 @@ export default {
 <style lang="scss">
 /* TaskHeader - Checkbox 样式 */
 .task-header checkbox .uni-checkbox-input {
-	border-color: #42b983;
+	border-color: var(--color-primary);
 	width: 20px;
 	height: 20px;
 }
 
 .task-header checkbox .uni-checkbox-input.uni-checkbox-input-checked {
-	background-color: #42b983;
-	border-color: #42b983;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 }
 </style>

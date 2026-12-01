@@ -51,7 +51,7 @@
 					<checkbox
 						:checked="task.status === 2"
 						@click.stop="handleComplete"
-						color="#42b983"
+						:color="skin.primary"
 					/>
 					<view class="task-info">
 						<text class="task-title" :class="{ 'task-completed': task.status === 2 }">
@@ -218,7 +218,7 @@ export default {
 }
 
 .swipe-action--complete {
-	background-color: #42b983;
+	background-color: var(--color-success);
 }
 
 .swipe-action--edit {

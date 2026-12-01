@@ -8,6 +8,7 @@
  * 路由：/pages/opendb-task/sub-task
 -->
 <template>
+	<view :style="skinStyle"></view>
 </template>
 
 <script>

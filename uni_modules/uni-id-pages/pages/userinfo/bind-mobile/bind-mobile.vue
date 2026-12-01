@@ -1,6 +1,6 @@
 <!-- 绑定手机号码页 -->
 <template>
-	<view class="uni-content">
+	<view class="uni-content" :style="skinStyle">
 		<match-media :min-width="690">
 			<view class="login-logo">
 				<image :src="logo"></image>

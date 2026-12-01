@@ -1,6 +1,6 @@
 <!-- 短信验证码登录页 -->
 <template>
-	<view class="uni-content">
+	<view class="uni-content" :style="skinStyle">
 		<view class="login-logo">
 			<image :src="logo"></image>
 		</view>

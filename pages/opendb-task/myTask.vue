@@ -11,7 +11,7 @@
  * 路由：/pages/opendb-task/myTask
 -->
 <template>
-	<view class="my-task-page" :class="{ 'my-task-page--immersive': useImmersiveHeader }">
+	<view class="my-task-page" :class="{ 'my-task-page--immersive': useImmersiveHeader }" :style="skinStyle">
 		<!-- 页面标题 -->
 		<view class="page-header" :class="{ 'page-header--immersive': useImmersiveHeader }" :style="pageHeaderStyle">
 			<!-- #ifndef MP-WEIXIN -->
@@ -38,12 +38,12 @@
 				<!-- 项目标题 -->
 				<view class="project-header" @click="toggleProject(project._id)">
 					<view class="project-info">
-						<uni-icons :type="expandedProjects[project._id] ? 'bottom' : 'right'" size="16" color="#42b983"></uni-icons>
+						<uni-icons :type="expandedProjects[project._id] ? 'bottom' : 'right'" size="16" :color="skin.primary"></uni-icons>
 						<text class="project-name">{{ project.name }}</text>
 						<text class="project-count">({{ project.taskCount }})</text>
 					</view>
 					<view class="project-action" @click.stop="goToProject(project._id, project.name)">
-						<uni-icons type="right" size="14" color="#999"></uni-icons>
+						<uni-icons type="right" size="14" color="#7b8a97"></uni-icons>
 					</view>
 				</view>
 
@@ -84,7 +84,7 @@
 					<!-- 分组的任务 -->
 					<view v-for="group in project.groups" :key="group._id" class="task-group">
 						<view class="group-header">
-							<uni-icons type="folder" size="14" color="#42b983"></uni-icons>
+							<uni-icons type="folder" size="14" :color="skin.primary"></uni-icons>
 							<text class="group-name">{{ group.name }}</text>
 							<text class="group-count">({{ group.tasks.length }})</text>
 						</view>
@@ -132,7 +132,9 @@ import {
 	getLayoutMetrics
 } from '@/utils/layout.js'
 
+import { tabBarSkin } from '@/common/tabbar-theme.js'
 export default {
+	mixins: [tabBarSkin],
 	components: {
 		TaskItem
 	},
@@ -538,7 +540,7 @@ export default {
 <style lang="scss" scoped>
 .my-task-page {
 	min-height: 100vh;
-	background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 	padding: 24px;
 	padding-bottom: calc(24px + var(--tabbar-height, 50px) + var(--safe-area-bottom, 0px));
 
@@ -581,10 +583,10 @@ export default {
 	align-items: center;
 	margin: 0 -16px 12px;
 	padding: 8px 16px 10px;
-	background: linear-gradient(180deg, #edf8f2 0%, #f7fbf9 100%);
+	background: linear-gradient(180deg, var(--color-accent-wash, #edf8f2) 0%, var(--color-accent-mist, #f7fbf9) 100%);
 	border-radius: 0;
-	box-shadow: 0 8px 18px rgba(66, 185, 131, 0.08);
-	border-bottom: 1px solid rgba(66, 185, 131, 0.12);
+	box-shadow: 0 8px 18px rgba(var(--color-primary-rgb), 0.08);
+	border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.12);
 }
 
 .page-title {
@@ -615,16 +617,16 @@ export default {
 }
 
 .page-header--immersive .task-summary {
-	color: #1f6f4f;
+	color: var(--color-accent-ink, #1f6f4f);
 	font-size: 12px;
 	line-height: 1.2;
 	padding: 3px 8px;
 	background: #ffffff;
-	border: 1px solid rgba(66, 185, 131, 0.18);
+	border: 1px solid rgba(var(--color-primary-rgb), 0.18);
 	border-radius: 999px;
 	white-space: nowrap;
 	flex-shrink: 0;
-	box-shadow: 0 4px 10px rgba(66, 185, 131, 0.08);
+	box-shadow: 0 4px 10px rgba(var(--color-primary-rgb), 0.08);
 }
 
 .loading-container,
@@ -664,7 +666,7 @@ export default {
 	background-color: #ffffff;
 	border-radius: 16px;
 	overflow: visible;
-	border: 1px solid rgba(66, 185, 131, 0.08);
+	border: 1px solid rgba(var(--color-primary-rgb), 0.08);
 	box-shadow: 0 10px 28px rgba(31, 45, 61, 0.05);
 }
 
@@ -673,16 +675,16 @@ export default {
 	align-items: center;
 	justify-content: space-between;
 	padding: 14px 18px 12px;
-	background: linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%);
-	border-bottom: 1px solid rgba(66, 185, 131, 0.08);
-	border-left: 4px solid #42b983;
+	background: linear-gradient(180deg, #ffffff 0%, var(--color-accent-mist, #f8fcfa) 100%);
+	border-bottom: 1px solid rgba(var(--color-primary-rgb), 0.08);
+	border-left: 4px solid var(--color-primary);
 	border-radius: 16px 16px 0 0;
 	cursor: pointer;
 	transition: all 0.25s ease;
 }
 
 .project-header:hover {
-	background: linear-gradient(180deg, #f9fdfb 0%, #f1faf5 100%);
+	background: linear-gradient(180deg, var(--color-accent-mist, #f9fdfb) 0%, var(--color-accent-wash, #f1faf5) 100%);
 }
 
 .project-info {
@@ -711,7 +713,7 @@ export default {
 
 
 .project-action:hover {
-	background-color: rgba(66, 185, 131, 0.1);
+	background-color: rgba(var(--color-primary-rgb), 0.1);
 }
 
 .task-groups {
@@ -732,8 +734,8 @@ export default {
 	display: flex;
 	align-items: center;
 	padding: 10px 18px 8px 32px;
-	background-color: #f7faf8;
-	border-left: 2px solid rgba(66, 185, 131, 0.5);
+	background-color: var(--color-accent-mist, #f7faf8);
+	border-left: 2px solid rgba(var(--color-primary-rgb), 0.5);
 	gap: 6px;
 }
 
@@ -841,24 +843,15 @@ export default {
 	bottom: 10px;
 	width: 2px;
 	border-radius: 999px;
-	background: linear-gradient(180deg, rgba(66, 185, 131, 0.34) 0%, rgba(66, 185, 131, 0.08) 100%);
+	background: linear-gradient(180deg, rgba(var(--color-primary-rgb), 0.34) 0%, rgba(var(--color-primary-rgb), 0.08) 100%);
 }
 </style>
 
 <!-- 无 scoped 样式块，用于覆盖子组件样式（兼容小程序） -->
 <style lang="scss">
-/* myTask - 项目信息区域图标 */
-.my-task-page .project-info .uni-icons {
-	color: #42b983 !important;
-}
-
 /* myTask - 项目操作按钮图标 */
-.my-task-page .project-action .uni-icons {
-	color: #7b8a97 !important;
-}
-
 .my-task-page .project-action:hover .uni-icons {
-	color: #2f8f64 !important;
+	color: var(--color-accent-emphasis, #2f8f64) !important;
 }
 
 /* myTask - 列表项样式优化 */
@@ -867,16 +860,16 @@ export default {
 }
 
 .my-task-page .uni-list-item:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 /* myTask - Checkbox 样式优化 */
 .my-task-page checkbox .uni-checkbox-input {
-	border-color: #42b983;
+	border-color: var(--color-primary);
 }
 
 .my-task-page checkbox .uni-checkbox-input.uni-checkbox-input-checked {
-	background-color: #42b983;
-	border-color: #42b983;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 }
 </style>

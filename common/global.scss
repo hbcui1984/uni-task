@@ -4,13 +4,27 @@
  */
 
 /* ===== CSS 变量定义 ===== */
-:root {
+@mixin theme-root {
+	/* #ifdef H5 */
+	:root { @content; }
+	/* #endif */
+	/* #ifndef H5 */
+	page { @content; }
+	/* #endif */
+}
+
+@include theme-root {
 	/* 主色系 */
-	--color-primary: #42b983;
+	--color-primary: #{$uni-color-primary};
 	--color-primary-light: #5fd89f;
 	--color-primary-lighter: #7de3b3;
 	--color-primary-dark: #359568;
 	--color-primary-darker: #2a7a53;
+	--color-primary-rgb: 66, 185, 131;
+	--color-primary-dark-rgb: 53, 149, 104;
+	--color-primary-darker-rgb: 42, 122, 83;
+	--color-primary-soft: #d1f7e8;
+	--color-primary-faint: #fafdfb;
 
 	/* 辅助色 */
 	--color-secondary: #35495e;
@@ -102,124 +116,14 @@
 	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-	--shadow-primary: 0 4px 14px 0 rgba(66, 185, 131, 0.2);
-	--shadow-primary-lg: 0 8px 24px 0 rgba(66, 185, 131, 0.25);
+	--shadow-primary: 0 4px 14px 0 rgba(var(--color-primary-rgb), 0.2);
+	--shadow-primary-lg: 0 8px 24px 0 rgba(var(--color-primary-rgb), 0.25);
 
 	/* 过渡 */
 	--transition-fast: all 0.15s ease;
 	--transition-base: all 0.25s ease;
 	--transition-slow: all 0.35s ease;
 }
-
-/* ===== 小程序兼容：在 page 上也定义 CSS 变量 ===== */
-/* #ifdef MP */
-page {
-	/* 主色系 */
-	--color-primary: #42b983;
-	--color-primary-light: #5fd89f;
-	--color-primary-lighter: #7de3b3;
-	--color-primary-dark: #359568;
-	--color-primary-darker: #2a7a53;
-
-	/* 辅助色 */
-	--color-secondary: #35495e;
-	--color-secondary-light: #4a5f7a;
-	--color-secondary-dark: #2c3e50;
-
-	/* 功能色 */
-	--color-success: #42b983;
-	--color-warning: #f39c12;
-	--color-danger: #e74c3c;
-	--color-info: #3498db;
-
-	/* 中性色 */
-	--color-white: #ffffff;
-	--color-black: #000000;
-	--color-gray-1: #f7f8fa;
-	--color-gray-2: #e9ecef;
-	--color-gray-3: #dee2e6;
-	--color-gray-4: #ced4da;
-	--color-gray-5: #adb5bd;
-	--color-gray-6: #6c757d;
-	--color-gray-7: #495057;
-	--color-gray-8: #343a40;
-	--color-gray-9: #212529;
-
-	/* 文字颜色 */
-	--color-text-primary: #2c3e50;
-	--color-text-secondary: #6c757d;
-	--color-text-tertiary: #adb5bd;
-	--color-text-disabled: #ced4da;
-
-	/* 背景色 */
-	--color-bg-page: #f7f8fa;
-	--color-bg-card: #ffffff;
-	--color-bg-hover: #f0fdf7;
-	--color-bg-active: #e6fcf5;
-	--color-bg-disabled: #e9ecef;
-
-	/* 边框色 */
-	--color-border: #e9ecef;
-	--color-border-light: #f7f8fa;
-	--color-border-dark: #dee2e6;
-
-	/* 间距 */
-	--spacing-xs: 4px;
-	--spacing-sm: 8px;
-	--spacing-md: 12px;
-	--spacing-base: 16px;
-	--spacing-lg: 20px;
-	--spacing-xl: 24px;
-	--spacing-xxl: 32px;
-	--spacing-xxxl: 48px;
-
-	/* 字体大小 */
-	--font-size-xs: 12px;
-	--font-size-sm: 13px;
-	--font-size-base: 14px;
-	--font-size-md: 15px;
-	--font-size-lg: 16px;
-	--font-size-xl: 18px;
-	--font-size-xxl: 20px;
-	--font-size-xxxl: 24px;
-	--font-size-huge: 32px;
-
-	/* 字重 */
-	--font-weight-light: 300;
-	--font-weight-normal: 400;
-	--font-weight-medium: 500;
-	--font-weight-semibold: 600;
-	--font-weight-bold: 700;
-
-	/* 行高 */
-	--line-height-tight: 1.2;
-	--line-height-normal: 1.5;
-	--line-height-relaxed: 1.75;
-	--line-height-loose: 2;
-
-	/* 圆角 */
-	--radius-sm: 4px;
-	--radius-base: 6px;
-	--radius-md: 8px;
-	--radius-lg: 12px;
-	--radius-xl: 16px;
-	--radius-full: 9999px;
-
-	/* 阴影 */
-	--shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-	--shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-	--shadow-primary: 0 4px 14px 0 rgba(66, 185, 131, 0.2);
-	--shadow-primary-lg: 0 8px 24px 0 rgba(66, 185, 131, 0.25);
-
-	/* 过渡 */
-	--transition-fast: all 0.15s ease;
-	--transition-base: all 0.25s ease;
-	--transition-slow: all 0.35s ease;
-}
-/* #endif */
 
 /* ===== 全局样式重置 ===== */
 page {
@@ -232,73 +136,73 @@ page {
 /* ===== 工具类 ===== */
 
 /* 文字颜色 */
-.text-primary { color: var(--color-primary) !important; }
-.text-secondary { color: var(--color-text-secondary) !important; }
-.text-success { color: var(--color-success) !important; }
-.text-warning { color: var(--color-warning) !important; }
-.text-danger { color: var(--color-danger) !important; }
-.text-info { color: var(--color-info) !important; }
-.text-muted { color: var(--color-text-tertiary) !important; }
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--color-text-secondary); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-danger { color: var(--color-danger); }
+.text-info { color: var(--color-info); }
+.text-muted { color: var(--color-text-tertiary); }
 
 /* 背景色 */
-.bg-primary { background-color: var(--color-primary) !important; }
-.bg-primary-light { background-color: var(--color-primary-light) !important; }
-.bg-white { background-color: var(--color-white) !important; }
-.bg-gray { background-color: var(--color-gray-1) !important; }
+.bg-primary { background-color: var(--color-primary); }
+.bg-primary-light { background-color: var(--color-primary-light); }
+.bg-white { background-color: var(--color-white); }
+.bg-gray { background-color: var(--color-gray-1); }
 
 /* 边框 */
-.border { border: 1px solid var(--color-border) !important; }
-.border-top { border-top: 1px solid var(--color-border) !important; }
-.border-bottom { border-bottom: 1px solid var(--color-border) !important; }
-.border-left { border-left: 1px solid var(--color-border) !important; }
-.border-right { border-right: 1px solid var(--color-border) !important; }
-.border-primary { border-color: var(--color-primary) !important; }
+.border { border: 1px solid var(--color-border); }
+.border-top { border-top: 1px solid var(--color-border); }
+.border-bottom { border-bottom: 1px solid var(--color-border); }
+.border-left { border-left: 1px solid var(--color-border); }
+.border-right { border-right: 1px solid var(--color-border); }
+.border-primary { border-color: var(--color-primary); }
 
 /* 圆角 */
-.rounded-sm { border-radius: var(--radius-sm) !important; }
-.rounded { border-radius: var(--radius-base) !important; }
-.rounded-md { border-radius: var(--radius-md) !important; }
-.rounded-lg { border-radius: var(--radius-lg) !important; }
-.rounded-full { border-radius: var(--radius-full) !important; }
+.rounded-sm { border-radius: var(--radius-sm); }
+.rounded { border-radius: var(--radius-base); }
+.rounded-md { border-radius: var(--radius-md); }
+.rounded-lg { border-radius: var(--radius-lg); }
+.rounded-full { border-radius: var(--radius-full); }
 
 /* 阴影 */
-.shadow-sm { box-shadow: var(--shadow-sm) !important; }
-.shadow { box-shadow: var(--shadow-base) !important; }
-.shadow-md { box-shadow: var(--shadow-md) !important; }
-.shadow-lg { box-shadow: var(--shadow-lg) !important; }
-.shadow-primary { box-shadow: var(--shadow-primary) !important; }
+.shadow-sm { box-shadow: var(--shadow-sm); }
+.shadow { box-shadow: var(--shadow-base); }
+.shadow-md { box-shadow: var(--shadow-md); }
+.shadow-lg { box-shadow: var(--shadow-lg); }
+.shadow-primary { box-shadow: var(--shadow-primary); }
 
 /* Flex 布局 */
-.flex { display: flex !important; }
-.flex-column { flex-direction: column !important; }
-.flex-row { flex-direction: row !important; }
-.flex-wrap { flex-wrap: wrap !important; }
+.flex { display: flex; }
+.flex-column { flex-direction: column; }
+.flex-row { flex-direction: row; }
+.flex-wrap { flex-wrap: wrap; }
 .flex-center {
-	display: flex !important;
-	justify-content: center !important;
-	align-items: center !important;
+	display: flex;
+	justify-content: center;
+	align-items: center;
 }
 .flex-between {
-	display: flex !important;
-	justify-content: space-between !important;
-	align-items: center !important;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
 }
-.flex-1 { flex: 1 !important; }
+.flex-1 { flex: 1; }
 
-.justify-start { justify-content: flex-start !important; }
-.justify-center { justify-content: center !important; }
-.justify-end { justify-content: flex-end !important; }
-.justify-between { justify-content: space-between !important; }
+.justify-start { justify-content: flex-start; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.justify-between { justify-content: space-between; }
 
-.items-start { align-items: flex-start !important; }
-.items-center { align-items: center !important; }
-.items-end { align-items: flex-end !important; }
+.items-start { align-items: flex-start; }
+.items-center { align-items: center; }
+.items-end { align-items: flex-end; }
 
 /* 其他 */
-.cursor-pointer { cursor: pointer !important; }
-.text-center { text-align: center !important; }
-.text-left { text-align: left !important; }
-.text-right { text-align: right !important; }
+.cursor-pointer { cursor: pointer; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
 
 /* ===== 卡片样式 ===== */
 .card {
@@ -391,6 +295,7 @@ page {
 	color: var(--color-primary-dark);
 }
 
+/* 成功状态在两套皮肤下均为绿色。 */
 .badge-success {
 	background-color: #e6fcf5;
 	color: #2a7a53;
@@ -421,7 +326,7 @@ page {
 .input:focus {
 	outline: none;
 	border-color: var(--color-primary);
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .input::placeholder {
@@ -441,41 +346,37 @@ page {
 .uni-input:focus,
 input:focus,
 textarea:focus {
-	outline: none !important;
-	border-color: var(--color-primary) !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-	background-color: #fafdfb !important;
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
+	background-color: var(--color-primary-faint);
 }
 
-/* uni-easyinput 焦点样式 - 有边框的输入框 */
-.uni-easyinput__content.is-input-border:focus-within,
-.is-focused .uni-easyinput__content.is-input-border {
+/* uni-easyinput 将边框和底色写在内容节点的 style 上。校验错误沿用组件的错误色。 */
+.uni-easyinput__content.is-input-border:not(.is-input-error-border):focus-within,
+.uni-easyinput__content.is-input-border.is-focused:not(.is-input-error-border),
+.is-focused .uni-easyinput__content.is-input-border:not(.is-input-error-border) {
 	border-color: var(--color-primary) !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-	background-color: #fafdfb !important;
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
+	background-color: var(--color-primary-faint) !important;
 }
 
 /* uni-easyinput 焦点样式 - 无边框的输入框（登录页等）使用底部边框 */
 .uni-easyinput__content:not(.is-input-border):focus-within,
+.uni-easyinput__content.is-focused:not(.is-input-border),
 .is-focused .uni-easyinput__content:not(.is-input-border) {
 	border-bottom: 2px solid var(--color-primary) !important;
-	background-color: #fafdfb !important;
+	background-color: var(--color-primary-faint) !important;
 }
 
-/* uni-data-picker 焦点样式 */
+/* 数据选择器共用相同的焦点环 */
 .uni-data-picker.is-focus,
-.uni-data-picker:focus-within {
-	border-color: var(--color-primary) !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-	background-color: #fafdfb !important;
-}
-
-/* uni-data-select 焦点样式 */
+.uni-data-picker:focus-within,
 .uni-data-select.is-focus,
 .uni-data-select:focus-within {
-	border-color: var(--color-primary) !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-	background-color: #fafdfb !important;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
+	background-color: var(--color-primary-faint);
 }
 
 /* uni-forms 焦点样式 */
@@ -484,65 +385,61 @@ textarea:focus {
 }
 
 /* #ifdef H5 */
-/* 覆盖所有可能的蓝色焦点样式 */
+/* uni-id-pages 在窄屏上单独设置无边框登录框的焦点环。 */
+@media screen and (max-width: 689px) {
+	.uni-content .input-box .uni-easyinput__content.is-focused:not(.is-input-border) {
+		border-color: var(--color-primary) !important;
+		box-shadow: 0 0 0 4px rgba(var(--color-primary-rgb), 0.12);
+	}
+}
+
 *:focus {
-	outline-color: var(--color-primary) !important;
+	outline-color: var(--color-primary);
 }
 
 /* 移除浏览器默认的蓝色轮廓 */
 *:focus-visible {
-	outline: none !important;
+	outline: none;
 }
 /* #endif */
 
 /* ===== Switch 组件全局样式覆盖 ===== */
-/* 覆盖 uni-app switch 组件的默认蓝色 */
 switch[checked],
 .uni-switch-input:checked,
 switch:checked {
-	background-color: var(--color-primary) !important;
-	border-color: var(--color-primary) !important;
-	border-radius: 20px !important;
+	border-radius: 20px;
 }
 
-/* H5 平台 switch 样式 */
+/* 选中的 switch 由框架写入行内背景色和边框色。 */
+switch[checked],
+switch:checked,
+.uni-switch-input:checked,
+.uni-switch-input.uni-switch-input-checked {
+	background-color: var(--color-primary) !important;
+	border-color: var(--color-primary) !important;
+}
+
 /* #ifdef H5 */
 uni-switch .uni-switch-input {
 	background-color: #dfdfdf;
 }
 
-uni-switch .uni-switch-input:checked {
-	background-color: var(--color-primary) !important;
-	border-color: var(--color-primary) !important;
-}
-
-/* webkit 浏览器的 switch 样式 */
-input[type="checkbox"].uni-switch-input:checked {
-	background-color: var(--color-primary) !important;
-}
-
-/* 原生 checkbox 样式（用于 switch） */
-input[type="checkbox"]:checked {
-	background-color: var(--color-primary) !important;
-	border-color: var(--color-primary) !important;
-}
-
-/* 微信小程序 web-view 中的 switch */
+input[type="checkbox"]:checked,
 .wx-switch-input:checked {
-	background-color: var(--color-primary) !important;
-	border-color: var(--color-primary) !important;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 }
 /* #endif */
 
 /* 小程序平台 switch 样式 */
 /* #ifndef H5 */
 switch {
-	color: var(--color-primary) !important;
+	color: var(--color-primary);
 }
 /* #endif */
 
 /* ===== 移动端响应式变量 ===== */
-:root {
+@include theme-root {
 	/* 安全区域 */
 	--safe-area-top: env(safe-area-inset-top, 0px);
 	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -613,13 +510,15 @@ switch {
 	.flex-desktop { display: flex !important; }
 }
 
-/* 小屏手机优化 (iPhone SE 等) */
+/* 小屏 WebView 压缩字号和间距，小程序沿用 page 的基础尺寸。 */
 @media (max-width: 375px) {
-	:root {
+	/* #ifndef MP */
+	@include theme-root {
 		--font-size-base: 13px;
 		--spacing-base: 14px;
 		--spacing-mobile-page: 12px;
 	}
+	/* #endif */
 
 	.compact-mobile {
 		padding: var(--spacing-sm) !important;

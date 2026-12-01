@@ -10,19 +10,19 @@
  * 路由：/pages/opendb-task/add?pid={projectId}
 -->
 <template>
-	<view class="task-add-page">
+	<view class="task-add-page" :style="skinStyle">
 		<view class="container">
 			<!-- 任务信息卡片（合并基本信息和任务设置） -->
 			<view class="card">
 				<view class="card-header">
-					<uni-icons type="compose" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="compose" size="18" :color="skin.primary"></uni-icons>
 					<text class="card-title">任务信息</text>
 				</view>
 				<view class="card-body">
 					<uni-forms ref="form" :value="formData" validate-trigger="submit" err-show-type="toast" :label-position="isWideScreen ? 'left' : 'top'" :label-width="isWideScreen ? 90 : 0">
 						<!-- 任务标题 -->
 						<uni-forms-item name="title" label="任务标题" required>
-							<uni-easyinput placeholder="输入任务标题" v-model="formData.title" trim="both" />
+							<uni-easyinput :primary-color="skin.primary" placeholder="输入任务标题" v-model="formData.title" trim="both" />
 						</uni-forms-item>
 
 						<!-- 任务描述 -->
@@ -50,7 +50,7 @@
 							<!-- 负责人 -->
 							<view class="grid-item setting-item-inline">
 								<view class="setting-label-inline">
-									<uni-icons type="person" size="16" color="#6c757d"></uni-icons>
+									<uni-icons type="person" size="16" :color="skin.primary"></uni-icons>
 									<text>负责人</text>
 								</view>
 								<uni-data-picker
@@ -64,7 +64,7 @@
 							<!-- 截止日期 -->
 							<view class="grid-item setting-item-inline">
 								<view class="setting-label-inline">
-									<uni-icons type="calendar" size="16" color="#6c757d"></uni-icons>
+									<uni-icons type="calendar" size="16" :color="skin.primary"></uni-icons>
 									<text>截止日期</text>
 								</view>
 								<picker mode="date" :value="date" :start="startDate" :end="endDate" @change="bindDateChange" class="setting-picker-inline">
@@ -75,7 +75,7 @@
 							<!-- 优先级 -->
 							<view class="grid-item setting-item-inline">
 								<view class="setting-label-inline">
-									<uni-icons type="flag" size="16" color="#6c757d"></uni-icons>
+									<uni-icons type="flag" size="16" :color="skin.primary"></uni-icons>
 									<text>优先级</text>
 								</view>
 								<uni-data-picker
@@ -94,7 +94,7 @@
 			<!-- 附件卡片 -->
 			<view class="card">
 				<view class="card-header">
-					<uni-icons type="paperclip" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="paperclip" size="18" :color="skin.primary"></uni-icons>
 					<text class="card-title">附件</text>
 					<text class="card-badge" v-if="attachments.length > 0">{{attachments.length}}</text>
 				</view>
@@ -110,10 +110,10 @@
 							>
 								<image :src="item.url" mode="aspectFill" class="image-thumbnail"></image>
 								<view class="image-overlay">
-									<uni-icons type="eye" size="20" color="#fff"></uni-icons>
+									<uni-icons type="eye" size="20" :color="skin.primary"></uni-icons>
 								</view>
 								<view class="image-delete" @click.stop="delFile(index)">
-									<uni-icons type="closeempty" size="14" color="#fff"></uni-icons>
+									<uni-icons type="closeempty" size="14" :color="skin.primary"></uni-icons>
 								</view>
 							</view>
 						</view>
@@ -121,7 +121,7 @@
 						<!-- 非图片附件列表显示 -->
 						<view v-for="(item, index) in nonImageAttachments" :key="'file-' + index" class="attachment-item">
 							<view class="attachment-info">
-								<uni-icons type="paperclip" size="16" color="#6c757d"></uni-icons>
+								<uni-icons type="paperclip" size="16" :color="skin.primary"></uni-icons>
 								<text class="attachment-name">{{item.name}}</text>
 							</view>
 							<view class="attachment-actions">
@@ -144,7 +144,7 @@
 						class="file-picker"
 					>
 						<button class="upload-btn">
-							<uni-icons type="plusempty" size="14" color="#42b983"></uni-icons>
+							<uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
 							<text>上传附件</text>
 						</button>
 					</uni-file-picker>
@@ -475,7 +475,7 @@ export default {
 @import '@/common/_priority.scss';
 
 .task-add-page {
-	background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 	min-height: 100vh;
 	padding: 16px 0 40px;
 }
@@ -504,7 +504,7 @@ export default {
 	background-color: #ffffff;
 	border-radius: 12px;
 	margin-bottom: 16px;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 	overflow: hidden;
 	transition: all 0.25s ease;
 }
@@ -515,14 +515,14 @@ export default {
 }
 
 .card:hover {
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.12);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .card-header {
 	display: flex;
 	align-items: center;
 	padding: 16px 20px;
-	background: linear-gradient(135deg, #f0fdf7 0%, #e6fcf5 100%);
+	background: linear-gradient(135deg, var(--color-bg-hover) 0%, var(--color-bg-active) 100%);
 	border-bottom: 1px solid #e9ecef;
 	gap: 8px;
 }
@@ -534,7 +534,7 @@ export default {
 }
 
 .card-badge {
-	background-color: #42b983;
+	background-color: var(--color-primary);
 	color: #ffffff;
 	font-size: 12px;
 	padding: 2px 8px;
@@ -565,9 +565,9 @@ export default {
 
 .textarea-input:focus {
 	outline: none;
-	border-color: #42b983;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
-	background-color: #fafdfb;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
+	background-color: var(--color-primary-faint);
 }
 
 /* ===== 设置项网格布局 ===== */
@@ -624,8 +624,8 @@ export default {
 }
 
 .setting-value-inline:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
 /* uni-forms-item 在 grid 中的样式调整 - 已移至 unscoped 块 */
@@ -753,7 +753,7 @@ export default {
 }
 
 .attachment-item:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .attachment-info {
@@ -779,7 +779,7 @@ export default {
 
 .attachment-action {
 	font-size: 13px;
-	color: #42b983;
+	color: var(--color-primary);
 	cursor: pointer;
 	padding: 4px 8px;
 	border-radius: 4px;
@@ -787,7 +787,7 @@ export default {
 }
 
 .attachment-action:hover {
-	background-color: rgba(66, 185, 131, 0.1);
+	background-color: rgba(var(--color-primary-rgb), 0.1);
 }
 
 .attachment-action--danger {
@@ -799,30 +799,31 @@ export default {
 }
 
 /* 上传按钮 */
-.upload-btn {
+.file-picker button.upload-btn {
 	width: 100%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
 	padding: 12px;
-	background-color: #f0fdf7;
-	border: 1px dashed #42b983;
+	background-color: var(--color-bg-hover);
+	border: 1px dashed var(--color-primary);
 	border-radius: 8px;
-	color: #42b983;
+	color: var(--color-primary);
 	font-size: 14px;
 	font-weight: 500;
 	cursor: pointer;
 	transition: all 0.25s ease;
 }
 
-.upload-btn:hover {
-	background-color: #e6fcf5;
-	border-color: #359568;
+.file-picker button.upload-btn:hover,
+.file-picker button.upload-btn.button-hover {
+	background-color: var(--color-bg-active);
+	border-color: var(--color-primary-dark);
 	transform: translateY(-1px);
 }
 
-.upload-btn::after {
+.file-picker button.upload-btn::after {
 	border: none;
 }
 
@@ -837,8 +838,8 @@ export default {
 	padding: 0 16px;
 }
 
-.cancel-btn,
-.submit-btn {
+.button-group button.cancel-btn,
+.button-group button.submit-btn {
 	flex: 1;
 	max-width: 200px;
 	padding: 14px 24px;
@@ -850,33 +851,35 @@ export default {
 	transition: all 0.25s ease;
 }
 
-.cancel-btn {
+.button-group button.cancel-btn {
 	background-color: #f8f9fa;
 	color: #6c757d;
 }
 
-.cancel-btn:hover {
+.button-group button.cancel-btn:hover,
+.button-group button.cancel-btn.button-hover {
 	background-color: #e9ecef;
 }
 
-.submit-btn {
-	background-color: #42b983;
+.button-group button.submit-btn {
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 	color: #ffffff;
 }
 
-.submit-btn:hover {
-	background-color: #359568;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.3);
+.button-group button.submit-btn:hover {
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.3);
 	transform: translateY(-2px);
 }
 
-.submit-btn:active {
-	background-color: #2a7a53;
+.button-group button.submit-btn:active {
+	background-color: var(--color-primary-darker);
 	transform: translateY(0);
 }
 
-.submit-btn::after,
-.cancel-btn::after {
+.button-group button.submit-btn::after,
+.button-group button.cancel-btn::after {
 	border: none;
 }
 
@@ -905,8 +908,8 @@ export default {
 		margin-top: 40px;
 	}
 
-	.cancel-btn,
-	.submit-btn {
+	.button-group button.cancel-btn,
+	.button-group button.submit-btn {
 		max-width: 220px;
 		padding: 16px 28px;
 		font-size: 16px;
@@ -947,21 +950,12 @@ export default {
 }
 
 .task-add-page .uni-easyinput__content:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
-.task-add-page .is-focused .uni-easyinput__content,
-.task-add-page .uni-easyinput__content.is-focused,
-.task-add-page .uni-easyinput.is-focused .uni-easyinput__content {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-}
-
-/* 输入框获得焦点时的边框颜色 */
-.task-add-page .uni-easyinput__content:focus-within {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
+.task-add-page .uni-easyinput__content.is-focused:not(.is-input-error-border) {
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .task-add-page .uni-easyinput__content-input {
@@ -981,8 +975,8 @@ export default {
 }
 
 .task-add-page .setting-picker-inline .uni-data-picker:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
 /* uni-forms-item 在 grid 中的样式调整 */
@@ -1017,30 +1011,30 @@ export default {
 
 /* ===== Picker 选择器样式覆盖 ===== */
 .task-add-page .uni-picker-container .uni-picker-highlight {
-	border-color: #42b983 !important;
+	border-color: var(--color-primary) !important;
 }
 
 .task-add-page .uni-picker-container .uni-picker-item-selected {
-	color: #42b983 !important;
+	color: var(--color-primary) !important;
 }
 
 .task-add-page .uni-picker-action-confirm {
-	color: #42b983 !important;
+	color: var(--color-primary) !important;
 }
 
 /* H5 picker 弹窗样式 */
 .task-add-page .uni-picker__container .uni-picker__highlight {
-	border-color: rgba(66, 185, 131, 0.3) !important;
+	border-color: rgba(var(--color-primary-rgb), 0.3) !important;
 }
 
 .task-add-page .uni-picker-view-indicator {
-	border-color: rgba(66, 185, 131, 0.3) !important;
+	border-color: rgba(var(--color-primary-rgb), 0.3) !important;
 }
 
 /* picker 选中项样式 */
 .task-add-page .picker-view-column .picker-item-selected,
 .task-add-page .uni-picker-view-column .uni-picker-view-item-selected {
-	color: #42b983 !important;
+	color: var(--color-primary) !important;
 }
 
 /* ===== 文件上传器样式 ===== */
@@ -1057,14 +1051,14 @@ export default {
 }
 
 .task-add-page .uni-data-picker:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
 .task-add-page .uni-data-picker.is-focus {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
-	background-color: #fafdfb;
+	border-color: var(--color-primary) !important;
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1) !important;
+	background-color: var(--color-primary-faint);
 }
 
 .task-add-page .uni-data-picker__input-text {
@@ -1072,9 +1066,9 @@ export default {
 	font-size: 14px;
 }
 
-/* uni-icons 颜色 */
-.task-add-page .uni-icons {
-	color: #42b983 !important;
+/* 输入框清除图标 */
+.task-add-page .uni-easyinput:not(.uni-easyinput-error) .content-clear-icon {
+	color: var(--color-primary) !important;
 }
 
 /* uni-data-picker 弹出层样式，确保不被其他元素遮挡 */

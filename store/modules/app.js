@@ -1,6 +1,8 @@
 import {
 	uniAdminCacheKey
 } from '../constants.js'
+import { normalizeSkin, skinVariables, skins } from '@/common/theme.js'
+import { applyTabBarTheme } from '@/common/tabbar-theme.js'
 
 // #ifndef VUE3
 const statConfig = require('uni-stat-config').default || require('uni-stat-config');
@@ -12,7 +14,7 @@ export default {
 		inited: false,
 		navMenu: [],
 		routes: [],
-		theme: uni.getStorageSync(uniAdminCacheKey.theme) || 'default',
+		theme: normalizeSkin(uni.getStorageSync(uniAdminCacheKey.theme)),
 		// #ifndef VUE3
 		appName: process.env.VUE_APP_NAME || '',
 		appid: statConfig && statConfig.appid || '',
@@ -33,17 +35,25 @@ export default {
 		SET_ROUTES: (state, routes) => {
 			state.routes = routes
 		},
-		SET_THEME: (state, theme) => {
+		SET_THEME: (state, name) => {
+			const theme = normalizeSkin(name)
 			// #ifdef H5
-			document
-				.getElementsByTagName('body')[0]
-				.setAttribute('data-theme', theme)
+			for (const [key, value] of Object.entries(skinVariables[theme])) {
+				document.documentElement.style.setProperty(key, value)
+			}
+			document.body.setAttribute('data-theme', theme)
 			// #endif
 			uni.setStorageSync(uniAdminCacheKey.theme, theme)
 			state.theme = theme
 		}
 	},
 	actions: {
+		toggleTheme({ state, commit }) {
+			const names = Object.keys(skins)
+			const next = names[(names.indexOf(state.theme) + 1) % names.length]
+			commit('SET_THEME', next)
+			return applyTabBarTheme(next)
+		},
 		init({
 			commit,
 			dispatch

@@ -11,7 +11,7 @@
  * 路由：/pages/opendb-task/list-done?id={projectId}&name={projectName}
 -->
 <template>
-	<view class="container">
+	<view class="container" :style="skinStyle">
 		<!-- 自定义导航栏 -->
 		<CustomNavBar :title="project_name" subtitle="已完成任务" >
 		</CustomNavBar>
@@ -76,7 +76,7 @@
 										<text>{{ getGroupName(item.group_id) }}</text>
 									</view>
 									<view class="task-assignee" v-if="getAssigneeName(item.assignee)">
-										<uni-icons type="person" size="12" color="#42b983"></uni-icons>
+										<uni-icons type="person" size="12" :color="skin.primary"></uni-icons>
 										<text>{{ getAssigneeName(item.assignee) }}</text>
 									</view>
 									<view class="task-time">
@@ -387,7 +387,7 @@
 <style lang="scss" scoped>
 .container {
 	min-height: 100vh;
-	background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 }
 
 /* 筛选栏 */
@@ -399,7 +399,7 @@
 	margin: 16px 16px 0;
 	background-color: #ffffff;
 	border-radius: 12px;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 	position: relative;
 	z-index: 20;
 
@@ -446,7 +446,7 @@
 .task-list {
 	background-color: #ffffff;
 	border-radius: 12px;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 	overflow: hidden;
 }
 
@@ -456,7 +456,7 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 12px 16px;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	position: sticky;
 	top: 0;
 	z-index: 10;
@@ -499,7 +499,7 @@
 	}
 
 	&:hover {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 }
 
@@ -557,7 +557,7 @@
 	align-items: center;
 	gap: 4px;
 	font-size: 12px;
-	color: #42b983;
+	color: var(--color-primary);
 }
 
 .task-time {
@@ -626,6 +626,6 @@
 }
 
 .container .uni-select:hover {
-	border-color: #42b983;
+	border-color: var(--color-primary);
 }
 </style>

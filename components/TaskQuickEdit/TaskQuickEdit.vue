@@ -32,7 +32,7 @@
 						<view class="priority-option__tag" :class="`priority-${item.value}`">
 							{{ item.text }}
 						</view>
-						<uni-icons v-if="currentPriority === item.value" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+						<uni-icons v-if="currentPriority === item.value" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
 					</view>
 				</view>
 				<view class="priority-popup__footer">
@@ -53,7 +53,7 @@
 							<text :class="selectedDate ? 'deadline-popup__value' : 'deadline-popup__placeholder'">
 								{{ selectedDate || '请选择截止日期' }}
 							</text>
-							<uni-icons type="calendar" size="18" color="#42b983"></uni-icons>
+							<uni-icons type="calendar" size="18" :color="skin.primary"></uni-icons>
 						</view>
 					</picker>
 				</view>
@@ -82,7 +82,7 @@
 							</view>
 							<text class="assignee-option__name">不指定</text>
 						</view>
-						<uni-icons v-if="!currentAssignee" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+						<uni-icons v-if="!currentAssignee" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
 					</view>
 					<view
 						v-for="member in memberList"
@@ -98,7 +98,7 @@
 							</view>
 							<text class="assignee-option__name">{{ member.text }}</text>
 						</view>
-						<uni-icons v-if="currentAssignee === member.value" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+						<uni-icons v-if="currentAssignee === member.value" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
 					</view>
 				</view>
 				<view class="assignee-popup__footer">
@@ -481,7 +481,7 @@ export default {
 }
 
 .priority-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .priority-option__tag {
@@ -516,7 +516,7 @@ export default {
 	border-top: 1px solid #f1f3f5;
 }
 
-.priority-popup__btn {
+.priority-popup__footer button.priority-popup__btn {
 	width: 100%;
 	height: 40px;
 	line-height: 40px;
@@ -559,7 +559,7 @@ export default {
 	padding: 12px 14px;
 	border: 1px solid #dfe3e8;
 	border-radius: 10px;
-	background-color: #f8fbf9;
+	background-color: var(--color-accent-mist, #f8fbf9);
 }
 
 .deadline-popup__value {
@@ -580,7 +580,7 @@ export default {
 	border-top: 1px solid #f1f3f5;
 }
 
-.deadline-popup__btn {
+.deadline-popup__footer button.deadline-popup__btn {
 	flex: 1;
 	height: 40px;
 	line-height: 40px;
@@ -589,14 +589,14 @@ export default {
 	border-radius: 8px;
 }
 
-.deadline-popup__btn--muted {
+.deadline-popup__footer button.deadline-popup__btn--muted {
 	color: #6c757d;
 	background-color: #f3f4f6;
 }
 
-.deadline-popup__btn--primary {
+.deadline-popup__footer button.deadline-popup__btn--primary {
 	color: #fff;
-	background-color: #42b983;
+	background-color: var(--color-primary);
 }
 
 /* 负责人弹窗样式 */
@@ -641,7 +641,7 @@ export default {
 }
 
 .assignee-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .assignee-option__info {
@@ -683,7 +683,7 @@ export default {
 	border-top: 1px solid #f1f3f5;
 }
 
-.assignee-popup__btn {
+.assignee-popup__footer button.assignee-popup__btn {
 	width: 100%;
 	height: 40px;
 	line-height: 40px;

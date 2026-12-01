@@ -9,7 +9,7 @@
  * 路由：/pages/opendb-projects/list-archived
 -->
 <template>
-	<view class="container">
+	<view class="container" :style="skinStyle">
 		<view class="uni-header">
 			<view class="header-title">
 				<text class="title-text">已归档项目</text>
@@ -84,7 +84,7 @@
 <style scoped>
 	.container {
 		min-height: 100vh;
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		padding: 24px;
 		max-width: 1400px;
 		margin: 0 auto;

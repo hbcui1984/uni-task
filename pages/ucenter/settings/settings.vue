@@ -11,10 +11,11 @@
  * 路由：/pages/ucenter/settings/settings
 -->
 <template>
-	<view class="content">
+	<view class="content" :style="skinStyle">
 		<!-- 功能列表 -->
 		<uni-list class="mt10" :border="false">
 			<uni-list-item title="个人信息" to="/uni_modules/uni-id-pages/pages/userinfo/userinfo" link="navigateTo"></uni-list-item>
+			<uni-list-item class="theme-toggle" title="切换主题" :right-text="skin.label" clickable @click="$store.dispatch('app/toggleTheme')" />
 			<uni-list-item v-if="userInfo.mobile" title="修改密码" :to="'/pages/ucenter/login-page/pwd-retrieve/pwd-retrieve?phoneNumber='+ userInfo.mobile" link="navigateTo"></uni-list-item>
 		</uni-list>
 		<uni-list class="mt10" :border="false">

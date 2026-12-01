@@ -6,7 +6,7 @@
     - H5 mobile 与微信小程序使用相同模板，保持一致
   -->
   <view class="task-item-mobile">
-    <checkbox @click.stop="$emit('finish', task._id)" color="#42b983" class="mobile-checkbox" />
+    <checkbox @click.stop="$emit('finish', task._id)" :color="skin.primary" class="mobile-checkbox" />
     <view class="mobile-task-content">
       <!-- 第一行：标题 + 子任务数 -->
       <view class="mtask-title-row">
@@ -218,7 +218,7 @@ export default {
 /* #endif */
 
 .mtask-subtask .subtask-all-done {
-  color: #42b983;
+  color: var(--color-success);
 }
 
 /* ===== 第二行：负责人 → 截止日期 → 优先级 ===== */

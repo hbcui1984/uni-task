@@ -10,7 +10,7 @@
  * 路由：/pages/ucenter/invite/invite
 -->
 <template>
-	<view class="about">
+	<view class="about" :style="skinStyle">
 		<view class="box">
 			<image class="logo-img" :src="about.logo"></image>
 			<text class="tip app-name">{{about.appName}}</text>
@@ -156,7 +156,7 @@
 	}
 
 	#download {
-		background-color: #2A9839;
+		background-color: var(--color-accent-emphasis, #2A9839);
 		color: #FFFFFF;
 		margin: 55rpx;
 		padding: 5px;

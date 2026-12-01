@@ -14,7 +14,7 @@
  * 路由：/pages/opendb-task/detail?id={taskId}&pid={projectId}
 -->
 <template>
-	<view class="page-container">
+	<view class="page-container" :style="skinStyle">
 		<!-- 下拉列表遮罩 -->
 		<view v-if="showMainAssigneeDropdown || openSubTaskAssigneeId || showPriorityDropdown || showGroupDropdown" class="dropdown-backdrop" @click="closeAllDropdowns"></view>
 		<!-- 自定义导航栏（H5 / App 移动端，微信小程序使用系统原生导航栏） -->
@@ -23,7 +23,7 @@
 			<template #right>
 				<view class="nav-actions">
 					<view class="nav-action-btn" @click="handleUpdate">
-						<uni-icons type="compose" size="20" color="#42b983"></uni-icons>
+						<uni-icons type="compose" size="20" :color="skin.primary"></uni-icons>
 					</view>
 					<view class="nav-action-btn nav-action-btn--danger" @click="handleDelete">
 						<uni-icons type="trash" size="20" color="#e74c3c"></uni-icons>
@@ -37,13 +37,13 @@
 		<view v-if="isWideScreen" class="pc-page-header">
 			<view class="pc-header-left">
 				<view class="pc-back-btn" @click="goBack">
-					<uni-icons type="left" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="left" size="18" :color="skin.primary"></uni-icons>
 				</view>
 				<text class="pc-title">任务详情</text>
 			</view>
 			<view class="pc-header-right">
 				<view class="nav-action-btn" @click="handleUpdate">
-					<uni-icons type="compose" size="20" color="#42b983"></uni-icons>
+					<uni-icons type="compose" size="20" :color="skin.primary"></uni-icons>
 				</view>
 				<view class="nav-action-btn nav-action-btn--danger" @click="handleDelete">
 					<uni-icons type="trash" size="20" color="#e74c3c"></uni-icons>
@@ -70,7 +70,7 @@
 					<view v-if="parentTask" class="parent-task-link" @click="goToParentTask">
 						<text class="parent-task-label">父任务</text>
 						<text class="parent-task-title">{{parentTask.title}}</text>
-						<uni-icons type="right" size="14" color="#42b983"></uni-icons>
+						<uni-icons type="right" size="14" :color="skin.primary"></uni-icons>
 					</view>
 
 					<!-- 任务标题卡片 -->
@@ -78,7 +78,7 @@
 						<view class="task-title-row">
 							<checkbox-group @change="checkboxChange" class="checkbox-wrapper">
 								<label class="task-title-label">
-									<checkbox :checked="data.status==2" :value="data.status+''" class="task-checkbox" color="#42b983" />
+									<checkbox :checked="data.status==2" :value="data.status+''" class="task-checkbox" :color="skin.primary" />
 									<text class="task-title" :class="{'task-completed': data.status==2}">{{data.title}}</text>
 								</label>
 							</checkbox-group>
@@ -127,7 +127,7 @@
 														<uni-icons type="person" size="20" color="#9ca3af"></uni-icons>
 													</view>
 													<text class="assignee-option-name">未分配</text>
-													<uni-icons v-if="!assignee" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+													<uni-icons v-if="!assignee" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 												</view>
 												<!-- 成员列表 -->
 												<view
@@ -144,7 +144,7 @@
 														<text>{{member.text.slice(0,1)}}</text>
 													</view>
 													<text class="assignee-option-name">{{member.text}}</text>
-													<uni-icons v-if="assignee === member.value" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+													<uni-icons v-if="assignee === member.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 												</view>
 											</scroll-view>
 										</view>
@@ -198,7 +198,7 @@
 												<view class="priority-badge" :class="'priority-' + index">
 													{{ item }}
 												</view>
-												<uni-icons v-if="priority === index" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+												<uni-icons v-if="priority === index" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 											</view>
 										</view>
 									</view>
@@ -226,7 +226,7 @@
 												@click.stop="selectGroupInline(null)"
 											>
 												<text class="group-option-name">未分组</text>
-												<uni-icons v-if="!groupId" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+												<uni-icons v-if="!groupId" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 											</view>
 											<!-- 分组列表 -->
 											<view
@@ -237,7 +237,7 @@
 												@click.stop="selectGroupInline(group._id)"
 											>
 												<text class="group-option-name">{{ group.name }}</text>
-												<uni-icons v-if="groupId === group._id" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+												<uni-icons v-if="groupId === group._id" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 											</view>
 										</view>
 									</view>
@@ -249,7 +249,7 @@
 					<!-- 任务描述卡片 -->
 					<view class="card">
 						<view class="card-header">
-							<uni-icons type="paperclip" size="18" color="#42b983"></uni-icons>
+							<uni-icons type="paperclip" size="18" :color="skin.primary"></uni-icons>
 							<text class="card-title">任务描述</text>
 						</view>
 						<view class="card-body">
@@ -260,7 +260,7 @@
 					<!-- 附件卡片 -->
 					<view class="card">
 						<view class="card-header">
-							<uni-icons type="paperclip" size="18" color="#42b983"></uni-icons>
+							<uni-icons type="paperclip" size="18" :color="skin.primary"></uni-icons>
 							<text class="card-title">附件</text>
 							<text class="card-badge" v-if="attachments.length > 0">{{attachments.length}}</text>
 						</view>
@@ -315,7 +315,7 @@
 							<uni-file-picker v-model="files" limit="9" file-mediatype="all" return-type="array"
 								@success="uploadSuccess" @select="fileSelect" @delete="fileDel" class="file-picker">
 								<button class="upload-btn">
-									<uni-icons type="plusempty" size="14" color="#42b983"></uni-icons>
+									<uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
 									<text>上传附件</text>
 								</button>
 							</uni-file-picker>
@@ -327,11 +327,11 @@
 			<!-- 子任务卡片 -->
 			<view class="card">
 				<view class="card-header">
-					<uni-icons type="list" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="list" size="18" :color="skin.primary"></uni-icons>
 					<text class="card-title">子任务</text>
 					<text class="card-badge" v-if="subTasks.length > 0">{{completedSubTasksCount}}/{{subTasks.length}}</text>
 					<view class="card-header-action" @click="enableAddSub">
-						<uni-icons type="plusempty" size="14" color="#42b983"></uni-icons>
+						<uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
 						<text>添加</text>
 					</view>
 				</view>
@@ -362,7 +362,7 @@
 										@click.stop="finish(item)"
 										:checked="item.status > 0"
 										class="subtask-checkbox"
-										color="#42b983"
+										:color="skin.primary"
 									/>
 									<view class="subtask-content" @click="goToSubTask(item)">
 										<text class="subtask-title subtask-title-clickable" :class="{'task-completed': item.status > 0}">
@@ -403,7 +403,7 @@
 														<uni-icons type="person" size="16" color="#9ca3af"></uni-icons>
 													</view>
 													<text class="assignee-option-name">未分配</text>
-													<uni-icons v-if="!item.assignee?.length" type="checkmarkempty" size="14" color="#42b983"></uni-icons>
+													<uni-icons v-if="!item.assignee?.length" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
 												</view>
 												<!-- 成员列表 -->
 												<view
@@ -420,7 +420,7 @@
 														<text>{{member.text.slice(0,1)}}</text>
 													</view>
 													<text class="assignee-option-name">{{member.text}}</text>
-													<uni-icons v-if="item.assignee?.[0]?._id === member.value" type="checkmarkempty" size="14" color="#42b983"></uni-icons>
+													<uni-icons v-if="item.assignee?.[0]?._id === member.value" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
 												</view>
 											</scroll-view>
 										</view>
@@ -455,7 +455,7 @@
 			<!-- 评论区卡片 -->
 			<view class="card">
 				<view class="card-header">
-					<uni-icons type="chatbubble" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="chatbubble" size="18" :color="skin.primary"></uni-icons>
 					<text class="card-title">评论</text>
 					<text class="card-badge" v-if="commentList.length > 0">{{commentList.length}}</text>
 				</view>
@@ -534,7 +534,7 @@
 			<!-- 任务动态卡片 -->
 			<view class="card">
 				<view class="card-header">
-					<uni-icons type="loop" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="loop" size="18" :color="skin.primary"></uni-icons>
 					<text class="card-title">任务动态</text>
 					<text class="card-badge" v-if="taskLogs.length > 0">{{taskLogs.length}}</text>
 				</view>
@@ -633,7 +633,7 @@
 								<uni-icons type="minus" size="16" color="#9ca3af"></uni-icons>
 							</view>
 							<text class="member-option-name">无分组</text>
-							<uni-icons v-if="!groupId" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+							<uni-icons v-if="!groupId" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 						</view>
 						<!-- 分组列表 -->
 						<view
@@ -644,10 +644,10 @@
 							@click="selectGroup(group._id)"
 						>
 							<view class="group-option-icon">
-								<uni-icons type="folder" size="16" color="#42b983"></uni-icons>
+								<uni-icons type="folder" size="16" :color="skin.primary"></uni-icons>
 							</view>
 							<text class="member-option-name">{{ group.name }}</text>
-							<uni-icons v-if="groupId === group._id" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+							<uni-icons v-if="groupId === group._id" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 						</view>
 					</view>
 				</view>
@@ -2178,13 +2178,13 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 8px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	cursor: pointer;
 	transition: all 0.2s ease;
 }
 
 .pc-back-btn:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 .pc-title {
@@ -2212,13 +2212,13 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 50%;
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 	cursor: pointer;
 	transition: all 0.25s ease;
 }
 
 .nav-action-btn:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 	transform: scale(1.05);
 }
 
@@ -2259,8 +2259,8 @@
 }
 
 .card-badge {
-	background-color: #e6fcf5;
-	color: #42b983;
+	background-color: var(--color-bg-active);
+	color: var(--color-primary);
 	font-size: 12px;
 	padding: 2px 8px;
 	border-radius: 10px;
@@ -2272,7 +2272,7 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	color: #42b983;
+	color: var(--color-primary);
 	font-size: 13px;
 	cursor: pointer;
 	padding: 4px 10px;
@@ -2281,7 +2281,7 @@
 }
 
 .card-header-action:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 /* ===== 父任务链接 ===== */
@@ -2299,14 +2299,14 @@
 }
 
 .parent-task-link:hover {
-	background-color: #f0fdf7;
-	box-shadow: 0 2px 6px rgba(66, 185, 131, 0.15);
+	background-color: var(--color-bg-hover);
+	box-shadow: 0 2px 6px rgba(var(--color-primary-rgb), 0.15);
 }
 
 .parent-task-label {
 	font-size: 12px;
 	color: #fff;
-	background-color: #42b983;
+	background-color: var(--color-primary);
 	padding: 2px 8px;
 	border-radius: 4px;
 	font-weight: 500;
@@ -2315,7 +2315,7 @@
 .parent-task-title {
 	flex: 1;
 	font-size: 14px;
-	color: #42b983;
+	color: var(--color-primary);
 	font-weight: 500;
 }
 
@@ -2326,7 +2326,7 @@
 
 /* ===== 任务标题卡片 ===== */
 .task-header-card {
-	border-left: 4px solid #42b983;
+	border-left: 4px solid var(--color-primary);
 	overflow: visible;
 	padding: 16px 20px;
 }
@@ -2407,7 +2407,7 @@
 }
 
 .assignee-selector:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 /* ===== 负责人下拉选择 ===== */
@@ -2456,15 +2456,15 @@
 }
 
 .assignee-option:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .assignee-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .assignee-option--selected:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 .assignee-option-avatar {
@@ -2504,7 +2504,7 @@
 	height: 28px;
 	border-radius: 50%;
 	overflow: hidden;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2562,11 +2562,11 @@
 }
 
 .member-option:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .member-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .member-option-avatar {
@@ -2574,7 +2574,7 @@
 	height: 36px;
 	border-radius: 50%;
 	overflow: hidden;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2611,7 +2611,7 @@
 }
 
 .group-selector:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .group-name {
@@ -2623,7 +2623,7 @@
 	width: 32px;
 	height: 32px;
 	border-radius: 6px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2674,7 +2674,7 @@
 }
 
 .deadline-picker:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .deadline-text {
@@ -2821,7 +2821,7 @@
 }
 
 .file-attachment-item:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	transform: translateY(-2px);
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -2907,7 +2907,7 @@
 
 .file-action {
 	font-size: 12px;
-	color: #42b983;
+	color: var(--color-primary);
 	cursor: pointer;
 }
 
@@ -2930,7 +2930,7 @@
 }
 
 .attachment-item:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .attachment-info {
@@ -2951,7 +2951,7 @@
 
 .attachment-action {
 	font-size: 13px;
-	color: #42b983;
+	color: var(--color-primary);
 	cursor: pointer;
 	transition: all 0.2s ease;
 }
@@ -2964,23 +2964,24 @@
 	color: #e74c3c;
 }
 
-.upload-btn {
+.file-picker button.upload-btn {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
 	padding: 10px 20px;
-	background-color: #e6fcf5;
-	color: #42b983;
-	border: 1px dashed #42b983;
+	background-color: var(--color-bg-active);
+	color: var(--color-primary);
+	border: 1px dashed var(--color-primary);
 	border-radius: 8px;
 	font-size: 14px;
 	cursor: pointer;
 	transition: all 0.2s ease;
 }
 
-.upload-btn:hover {
-	background-color: #d1f7e8;
+.file-picker button.upload-btn:hover,
+.file-picker button.upload-btn.button-hover {
+	background-color: var(--color-primary-soft);
 }
 
 /* ===== 空状态占位 ===== */
@@ -3042,7 +3043,7 @@
 }
 
 .subtask-title-clickable:hover {
-	color: #42b983;
+	color: var(--color-primary);
 }
 
 .subtask-completion {
@@ -3068,8 +3069,8 @@
 }
 
 .subtask-deadline:hover {
-	background-color: #e6fcf5;
-	color: #42b983;
+	background-color: var(--color-bg-active);
+	color: var(--color-primary);
 }
 
 .subtask-assignee-wrapper {
@@ -3078,16 +3079,16 @@
 
 .subtask-assignee {
 	font-size: 12px;
-	color: #42b983;
+	color: var(--color-primary);
 	padding: 4px 8px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	border-radius: 4px;
 	cursor: pointer;
 	transition: all 0.2s ease;
 }
 
 .subtask-assignee:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 .subtask-assignee-dropdown {
@@ -3142,7 +3143,7 @@
 }
 
 .subtask-edit-form {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 	margin: 0 -16px;
 	padding: 12px 16px;
 }
@@ -3160,7 +3161,7 @@
 .checkbox-placeholder {
 	width: 18px;
 	height: 18px;
-	border: 2px solid #42b983;
+	border: 2px solid var(--color-primary);
 	border-radius: 4px;
 	flex-shrink: 0;
 	background-color: #fff;
@@ -3183,7 +3184,7 @@
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -3231,9 +3232,9 @@
 }
 
 .comment-mention {
-	color: #42b983;
+	color: var(--color-primary);
 	font-weight: 600;
-	background-color: rgba(66, 185, 131, 0.1);
+	background-color: rgba(var(--color-primary-rgb), 0.1);
 	padding: 2px 4px;
 	border-radius: 3px;
 }
@@ -3258,14 +3259,14 @@
 }
 
 .comment-textarea:focus {
-	border-color: #42b983;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
-.comment-submit-btn {
+.comment-form button.comment-submit-btn {
 	margin-top: 12px;
 	padding: 10px 24px;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	color: #ffffff;
 	border: none;
 	border-radius: 8px;
@@ -3275,9 +3276,10 @@
 	transition: all 0.2s ease;
 }
 
-.comment-submit-btn:hover {
+.comment-form button.comment-submit-btn:hover,
+.comment-form button.comment-submit-btn.button-hover {
 	transform: translateY(-1px);
-	box-shadow: 0 4px 12px rgba(66, 185, 131, 0.3);
+	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.3);
 }
 
 /* ===== @成员选择弹出层样式 ===== */
@@ -3331,14 +3333,14 @@
 }
 
 .mention-item:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .mention-avatar {
 	width: 32px;
 	height: 32px;
 	border-radius: 50%;
-	background: linear-gradient(135deg, #42b983, #35495e);
+	background: linear-gradient(135deg, var(--color-primary), #35495e);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -3405,8 +3407,8 @@
 }
 
 .popup-textarea:focus {
-	border-color: #42b983;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .popup-select {
@@ -3430,24 +3432,26 @@
 	transition: all 0.2s ease;
 }
 
-.popup-btn--primary {
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+.popup-footer button.popup-btn--primary {
+	background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 	color: #ffffff;
 	border: none;
 }
 
-.popup-btn--primary:hover {
+.popup-footer button.popup-btn--primary:hover,
+.popup-footer button.popup-btn--primary.button-hover {
 	transform: translateY(-1px);
-	box-shadow: 0 4px 12px rgba(66, 185, 131, 0.3);
+	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.3);
 }
 
-.popup-btn--default {
+.popup-footer button.popup-btn--default {
 	background-color: #f7f8fa;
 	color: #6c757d;
 	border: 1px solid #e0e0e0;
 }
 
-.popup-btn--default:hover {
+.popup-footer button.popup-btn--default:hover,
+.popup-footer button.popup-btn--default.button-hover {
 	background-color: #e9ecef;
 }
 
@@ -3522,7 +3526,7 @@
 
 .activity-user {
 	font-weight: 600;
-	color: #42b983;
+	color: var(--color-primary);
 	margin-right: 4px;
 }
 
@@ -3599,15 +3603,15 @@
 }
 
 .priority-option:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .priority-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .priority-option--selected:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 /* ===== 分组选择器 ===== */
@@ -3627,7 +3631,7 @@
 }
 
 .group-selector:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .group-name {
@@ -3662,15 +3666,15 @@
 }
 
 .group-option:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .group-option--selected {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 .group-option--selected:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 .group-option-icon {
@@ -3753,7 +3757,7 @@
 }
 
 .mp-send-btn {
-	background-color: #42b983;
+	background-color: var(--color-primary);
 	color: #ffffff;
 	font-size: 13px;
 	font-weight: 500;
@@ -3822,7 +3826,7 @@
 	width: 28px;
 	height: 28px;
 	border-radius: 50%;
-	background-color: #42b983;
+	background-color: var(--color-primary);
 	display: flex;
 	align-items: center;
 	justify-content: center;

@@ -19,7 +19,7 @@
   .uni-content {
     min-height: 100vh;
     padding: calc(env(safe-area-inset-top) + 32px) 36rpx 48rpx;
-    background: linear-gradient(180deg, #f4f7f4 0%, #eef3ef 100%);
+    background: linear-gradient(180deg, var(--color-accent-mist, #f4f7f4), var(--color-accent-wash, #eef3ef));
   }
 }
 /* #endif */
@@ -66,7 +66,7 @@
   uni-button{
 	  padding-bottom: 1px;
   }
-  
+
   /* #endif */
 }
 
@@ -139,8 +139,8 @@
   }
 
   .uni-content ::v-deep .uni-easyinput__content.is-focused {
-    border-color: #42b983 !important;
-    box-shadow: 0 0 0 4px rgba(66, 185, 131, 0.12);
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 4px rgba(var(--color-primary-rgb), 0.12);
   }
 
   .uni-content ::v-deep .uni-easyinput__content-input,

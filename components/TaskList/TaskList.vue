@@ -34,7 +34,7 @@
           <!-- PC端：原有布局 -->
           <uni-list-item v-else :clickable="true">
             <template v-slot:header>
-              <checkbox @click.stop="finishTask(item._id)" color="#42b983" />
+              <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>
             <template v-slot:body>
               <view class="task-content">
@@ -65,7 +65,7 @@
                     <view v-else-if="getAssigneeName(item.assignee) !== '未分配'" class="assignee-avatar-small assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(getAssigneeName(item.assignee)) }">
                       {{ getAssigneeName(item.assignee).slice(0,1) }}
                     </view>
-                    <uni-icons v-else type="person" size="14" color="#42b983"></uni-icons>
+                    <uni-icons v-else type="person" size="14" :color="skin.primary"></uni-icons>
                   </view>
                 </view>
               </view>
@@ -83,7 +83,7 @@
             >
               <view class="priority-option-dot" :style="{ backgroundColor: opt.color }"></view>
               <text class="priority-option-label">{{ opt.label }}</text>
-              <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+              <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
             </view>
           </view>
           <view v-if="isPC && openAssigneeTaskId === item._id" class="assignee-dropdown task-item-dropdown" @click.stop>
@@ -94,9 +94,9 @@
             </view>
             <scroll-view scroll-y class="assignee-dropdown-list">
               <view class="assignee-option" :class="{ 'assignee-option--selected': !currentAssigneeId }" @click.stop="selectAssignee(item._id, null)">
-                <view class="assignee-option-avatar"><uni-icons type="person" size="24" color="#42b983"></uni-icons></view>
+                <view class="assignee-option-avatar"><uni-icons type="person" size="24" :color="skin.primary"></uni-icons></view>
                 <text class="assignee-option-name">无负责人</text>
-                <uni-icons v-if="!currentAssigneeId" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+                <uni-icons v-if="!currentAssigneeId" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
               </view>
               <view
                 v-for="member in filteredMembers" :key="member.value"
@@ -106,7 +106,7 @@
                 <image v-if="member.avatar" :src="member.avatar" class="assignee-option-avatar" mode="aspectFill"></image>
                 <view v-else class="assignee-option-avatar assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(member.text) }">{{ member.text.slice(0,1) }}</view>
                 <text class="assignee-option-name">{{ member.text }}</text>
-                <uni-icons v-if="currentAssigneeId === member.value" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+                <uni-icons v-if="currentAssigneeId === member.value" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
               </view>
             </scroll-view>
           </view>
@@ -116,7 +116,7 @@
       <!-- 未分组的添加新任务入口（仅 PC 端显示，移动端使用 FAB） -->
       <view v-if="isPC" class="quick-add-section">
         <view class="quick-add-trigger" @click="addTask('')">
-          <uni-icons type="plusempty" size="14" color="#42b983"></uni-icons>
+          <uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
           <text>添加新任务</text>
         </view>
       </view>
@@ -181,7 +181,7 @@
           <!-- PC端：原有布局 -->
           <uni-list-item v-else :clickable="true">
             <template v-slot:header>
-              <checkbox @click.stop="finishTask(item._id)" color="#42b983" />
+              <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>
             <template v-slot:body>
               <view class="task-content">
@@ -212,7 +212,7 @@
                     <view v-else-if="getAssigneeName(item.assignee) !== '未分配'" class="assignee-avatar-small assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(getAssigneeName(item.assignee)) }">
                       {{ getAssigneeName(item.assignee).slice(0,1) }}
                     </view>
-                    <uni-icons v-else type="person" size="14" color="#42b983"></uni-icons>
+                    <uni-icons v-else type="person" size="14" :color="skin.primary"></uni-icons>
                   </view>
                 </view>
               </view>
@@ -230,7 +230,7 @@
             >
               <view class="priority-option-dot" :style="{ backgroundColor: opt.color }"></view>
               <text class="priority-option-label">{{ opt.label }}</text>
-              <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+              <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
             </view>
           </view>
           <view v-if="isPC && openAssigneeTaskId === item._id" class="assignee-dropdown task-item-dropdown" @click.stop>
@@ -241,9 +241,9 @@
             </view>
             <scroll-view scroll-y class="assignee-dropdown-list">
               <view class="assignee-option" :class="{ 'assignee-option--selected': !currentAssigneeId }" @click.stop="selectAssignee(item._id, null)">
-                <view class="assignee-option-avatar"><uni-icons type="person" size="24" color="#42b983"></uni-icons></view>
+                <view class="assignee-option-avatar"><uni-icons type="person" size="24" :color="skin.primary"></uni-icons></view>
                 <text class="assignee-option-name">无负责人</text>
-                <uni-icons v-if="!currentAssigneeId" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+                <uni-icons v-if="!currentAssigneeId" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
               </view>
               <view
                 v-for="member in filteredMembers" :key="member.value"
@@ -253,7 +253,7 @@
                 <image v-if="member.avatar" :src="member.avatar" class="assignee-option-avatar" mode="aspectFill"></image>
                 <view v-else class="assignee-option-avatar assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(member.text) }">{{ member.text.slice(0,1) }}</view>
                 <text class="assignee-option-name">{{ member.text }}</text>
-                <uni-icons v-if="currentAssigneeId === member.value" type="checkmarkempty" size="18" color="#42b983"></uni-icons>
+                <uni-icons v-if="currentAssigneeId === member.value" type="checkmarkempty" size="18" :color="skin.primary"></uni-icons>
               </view>
             </scroll-view>
           </view>
@@ -267,7 +267,7 @@
       <!-- 分组的添加新任务入口（仅 PC 端显示，移动端使用 FAB） -->
       <view v-if="isPC" class="quick-add-section">
         <view class="quick-add-trigger" @click="addTask(group._id)">
-          <uni-icons type="plusempty" size="14" color="#42b983"></uni-icons>
+          <uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
           <text>添加新任务</text>
         </view>
       </view>
@@ -663,9 +663,9 @@ export default {
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background-color: #42b983;
+  background-color: var(--color-primary);
   border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(66, 185, 131, 0.3);
+  box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.3);
   opacity: 0;
   transition: all 0.2s ease;
   z-index: 10;
@@ -709,15 +709,15 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background-color: #f8faf8;
+  background-color: var(--color-accent-mist, #f8faf8);
   border-bottom: 1px solid #e9ecef;
-  border-left: 3px solid #42b983;
+  border-left: 3px solid var(--color-primary);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 
 .group-header:hover {
-  background-color: #f0fdf7;
+  background-color: var(--color-bg-hover);
 }
 
 .group-header-left {
@@ -770,7 +770,7 @@ export default {
   transform: translateX(-50%);
   margin-top: 6px;
   padding: 4px 8px;
-  background-color: #42b983;
+  background-color: var(--color-primary);
   color: #fff;
   font-size: 12px;
   border-radius: 4px;
@@ -780,7 +780,7 @@ export default {
   transition: all 0.2s ease;
   pointer-events: none;
   z-index: 100;
-  box-shadow: 0 2px 8px rgba(66, 185, 131, 0.3);
+  box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.3);
 }
 
 .action-tooltip::before {
@@ -790,7 +790,7 @@ export default {
   left: 50%;
   transform: translateX(-50%);
   border: 4px solid transparent;
-  border-bottom-color: #42b983;
+  border-bottom-color: var(--color-primary);
 }
 
 .group-action-btn:hover .action-tooltip {
@@ -882,8 +882,8 @@ export default {
 }
 
 .tag {
-  background-color: #e6fcf5;
-  color: #359568;
+  background-color: var(--color-bg-active);
+  color: var(--color-primary-dark);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 11px;
@@ -912,8 +912,8 @@ export default {
 }
 
 .deadline:hover {
-  background-color: #e6fcf5;
-  color: #42b983;
+  background-color: var(--color-bg-active);
+  color: var(--color-primary);
 }
 
 .deadline.overdue {
@@ -966,11 +966,11 @@ export default {
 }
 
 .priority-option--selected {
-  background-color: #e6fcf5;
+  background-color: var(--color-bg-active);
 }
 
 .priority-option--selected:hover {
-  background-color: #d1f7e8;
+  background-color: var(--color-primary-soft);
 }
 
 .priority-option-dot {
@@ -998,14 +998,14 @@ export default {
   cursor: pointer;
   padding: 4px;
   border-radius: 50%;
-  background-color: #e6fcf5;
+  background-color: var(--color-bg-active);
   transition: all 0.25s ease;
   width: 28px;
   height: 28px;
 }
 
 .assignee:hover {
-  background-color: #d1f7e8;
+  background-color: var(--color-primary-soft);
 }
 
 .assignee-avatar-small {
@@ -1074,15 +1074,15 @@ export default {
 }
 
 .assignee-option:hover {
-  background-color: #d1f7e8;
+  background-color: var(--color-primary-soft);
 }
 
 .assignee-option--selected {
-  background-color: #e6fcf5;
+  background-color: var(--color-bg-active);
 }
 
 .assignee-option--selected:hover {
-  background-color: #c3f5de;
+  background-color: var(--color-accent-soft-hover, #c3f5de);
 }
 
 .assignee-option-avatar {
@@ -1120,14 +1120,14 @@ export default {
   align-items: center;
   gap: 6px;
   padding: 6px 0;
-  color: #42b983;
+  color: var(--color-primary);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .quick-add-trigger:hover {
-  color: #359568;
+  color: var(--color-primary-dark);
 }
 
 /* #ifdef H5 */
@@ -1156,7 +1156,7 @@ export default {
 /* #endif */
 
 .subtask-badge .subtask-all-done {
-  color: #42b983;
+  color: var(--color-success);
 }
 
 /* 任务完成动画 */
@@ -1217,31 +1217,31 @@ export default {
 }
 
 .task-list .uni-list-item:hover {
-  background-color: #f0fdf7;
+  background-color: var(--color-bg-hover);
 }
 
 /* #ifdef H5 */
 /* TaskList - Checkbox 样式优化 */
 .task-list checkbox .uni-checkbox-input {
-  border-color: #42b983 !important;
+  border-color: var(--color-primary) !important;
   border-width: 2px;
   transition: all 0.2s ease;
 }
 
 .task-list checkbox .uni-checkbox-input:hover {
-  border-color: #359568 !important;
-  background-color: #e6fcf5 !important;
+  border-color: var(--color-primary-dark) !important;
+  background-color: var(--color-bg-active) !important;
 }
 
 .task-list checkbox .uni-checkbox-input.uni-checkbox-input-checked {
-  background-color: #42b983 !important;
-  border-color: #42b983 !important;
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
 }
 
 /* TaskList - 完成动画时 checkbox 变绿 */
-.task-completing checkbox .uni-checkbox-input {
-  background-color: #42b983 !important;
-  border-color: #42b983 !important;
+.task-list .task-completing checkbox .uni-checkbox-input {
+  background-color: var(--color-success) !important;
+  border-color: var(--color-success) !important;
 }
 
 .task-completing checkbox .uni-checkbox-input::after {

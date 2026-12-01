@@ -10,7 +10,7 @@
  * 路由：/pages/opendb-projects/join?code={inviteCode}
 -->
 <template>
-	<view class="join-container">
+	<view class="join-container" :style="skinStyle">
 		<CustomNavBar title="加入项目" />
 
 		<view class="join-content">
@@ -263,8 +263,8 @@
 }
 
 .status-message.success {
-	background-color: var(--color-bg-active);
-	color: var(--color-primary-dark);
+	background-color: #e6fcf5;
+	color: #359568;
 }
 
 .status-icon {
@@ -276,7 +276,7 @@
 	font-weight: var(--font-weight-medium);
 }
 
-.join-btn {
+.join-status button.join-btn {
 	width: 100%;
 	padding: var(--spacing-md);
 	background-color: var(--color-primary);
@@ -290,16 +290,17 @@
 	box-shadow: var(--shadow-primary);
 }
 
-.join-btn:hover {
+.join-status button.join-btn:hover,
+.join-status button.join-btn.button-hover {
 	background-color: var(--color-primary-dark);
 	box-shadow: var(--shadow-primary-lg);
 }
 
-.join-btn:active {
+.join-status button.join-btn:active {
 	transform: translateY(1px);
 }
 
-.join-btn:disabled {
+.join-status button.join-btn[disabled] {
 	opacity: 0.6;
 	cursor: not-allowed;
 }
@@ -353,11 +354,11 @@
 
 .code-input:focus {
 	border-color: var(--color-primary);
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 	outline: none;
 }
 
-.check-btn {
+.input-card button.check-btn {
 	width: 100%;
 	margin-top: var(--spacing-lg);
 	padding: var(--spacing-md);
@@ -371,15 +372,16 @@
 	transition: var(--transition-base);
 }
 
-.check-btn:hover {
+.input-card button.check-btn:hover,
+.input-card button.check-btn.button-hover {
 	background-color: var(--color-primary-dark);
 }
 
-.check-btn:active {
+.input-card button.check-btn:active {
 	transform: translateY(1px);
 }
 
-.check-btn:disabled {
+.input-card button.check-btn[disabled] {
 	opacity: 0.6;
 	cursor: not-allowed;
 }

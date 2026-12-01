@@ -11,6 +11,7 @@
  * 路由：/pages/task-logs/task-logs?project_id={projectId}
 -->
 <template>
+<view class="task-logs-page" :style="skinStyle">
 	<view class="task-logs">
 		<!-- 原生导航栏下的筛选胶囊 -->
 		<view class="chip-filter-bar" v-if="hasProjects">
@@ -20,7 +21,7 @@
 				@click="openProjectFilter"
 			>
 				<text class="filter-chip__text">{{ selectedProjectLabel }}</text>
-				<uni-icons type="bottom" size="10" :color="selectedProjectId ? '#42b983' : '#6c757d'"></uni-icons>
+				<uni-icons type="bottom" size="10" :color="selectedProjectId ? skin.primary : '#6c757d'"></uni-icons>
 			</view>
 			<view
 				class="filter-chip"
@@ -28,7 +29,7 @@
 				@click="openMemberFilter"
 			>
 				<text class="filter-chip__text">{{ selectedMemberLabel }}</text>
-				<uni-icons type="bottom" size="10" :color="selectedMemberId ? '#42b983' : '#6c757d'"></uni-icons>
+				<uni-icons type="bottom" size="10" :color="selectedMemberId ? skin.primary : '#6c757d'"></uni-icons>
 			</view>
 		</view>
 
@@ -89,7 +90,7 @@
 
 		<!-- 加载更多（首次加载时不显示） -->
 		<view class="load-more-wrapper" v-if="logs.length > 0" @click="loadMore">
-			<uni-load-more :status="loadMoreStatus" :content-text="contentText" />
+			<uni-load-more :color="skin.primary" :status="loadMoreStatus" :content-text="contentText" />
 		</view>
 
 		<!-- 筛选底部面板（项目/成员共用） -->
@@ -114,20 +115,23 @@
 							v-if="currentPickerValue === item.value"
 							type="checkmarkempty"
 							size="18"
-							color="#42b983"
+							:color="skin.primary"
 						></uni-icons>
 					</view>
 				</scroll-view>
 			</view>
 		</uni-popup>
 	</view>
+</view>
 </template>
 
 <script>
 	import { formatDateLabel, formatTime } from '@/utils/date.js'
 	import { getCurrentUserId } from '@/utils/auth.js'
 
+	import { tabBarSkin } from '@/common/tabbar-theme.js'
 	export default {
+		mixins: [tabBarSkin],
 		data() {
 			return {
 				// 筛选条件
@@ -472,8 +476,8 @@
 </script>
 
 <style lang="scss">
-	page {
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	.task-logs-page {
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		min-height: 100vh;
 	}
 
@@ -520,8 +524,8 @@
 		}
 
 		.filter-chip--active {
-			background-color: #e6fcf5;
-			border-color: #42b983;
+			background-color: var(--color-bg-active);
+			border-color: var(--color-primary);
 		}
 
 		.filter-chip__text {
@@ -534,13 +538,13 @@
 		}
 
 		.filter-chip--active .filter-chip__text {
-			color: #42b983;
+			color: var(--color-primary);
 		}
 
 		.logs-list {
 			background-color: #ffffff;
 			border-radius: 12px;
-			box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+			box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 			overflow: hidden;
 
 			@media screen and (min-width: 768px) {
@@ -557,7 +561,7 @@
 
 			.date-divider {
 				padding: 12px 20px;
-				background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+				background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 				position: sticky;
 				top: 0;
 				z-index: 10;
@@ -582,7 +586,7 @@
 				.log-user {
 					font-weight: 600;
 					margin-bottom: 6px;
-					color: #42b983;
+					color: var(--color-primary);
 					font-size: 15px;
 
 					@media screen and (min-width: 768px) {
@@ -627,7 +631,7 @@
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				background: linear-gradient(135deg, #e6fcf5 0%, #d1f7e8 100%);
+				background: linear-gradient(135deg, var(--color-bg-active) 0%, var(--color-primary-soft) 100%);
 				border-radius: 50%;
 				margin-right: 12px;
 
@@ -699,7 +703,7 @@
 	}
 
 	.picker-item--selected {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 
 	.picker-item__text {
@@ -708,7 +712,7 @@
 	}
 
 	.picker-item--selected .picker-item__text {
-		color: #42b983;
+		color: var(--color-primary);
 		font-weight: 500;
 	}
 	/* 确保下拉菜单在日期分隔线之上 */
@@ -735,11 +739,11 @@
 	}
 
 	.task-logs .uni-list-item:hover {
-		background-color: #e6fcf5 !important;
+		background-color: var(--color-bg-active) !important;
 	}
 
 	.task-logs .uni-list-item:active {
-		background-color: #d1f7e8 !important;
+		background-color: var(--color-primary-soft) !important;
 	}
 
 	/* 确保 uni-list 不会影响子元素的背景色 */
@@ -757,7 +761,6 @@
 	}
 
 	.task-logs .uni-load-more__text {
-		color: #42b983;
 		font-size: 14px;
 	}
 </style>

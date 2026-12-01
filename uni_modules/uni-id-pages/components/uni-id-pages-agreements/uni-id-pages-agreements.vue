@@ -3,7 +3,7 @@
 		<template v-if="needAgreements">
 			<checkbox-group @change="setAgree">
 				<label class="checkbox-box">
-					<checkbox :checked="isAgree" style="transform: scale(0.5);margin-right: -6px;" />
+					<checkbox :checked="isAgree" :color="$store.state.app.theme === 'default' ? undefined : skin.primary" style="transform: scale(0.5);margin-right: -6px;" />
 					<text class="text">同意</text>
 				</label>
 			</checkbox-group>
@@ -161,9 +161,9 @@
 	}
 
 	.checkbox-box ::v-deep .uni-checkbox-input.uni-checkbox-input-checked{
-		border-color: $uni-color-primary;
+		border-color: var(--color-primary, #{$uni-color-primary});
 		color: #FFFFFF !important;
-		background-color: $uni-color-primary;
+		background-color: var(--color-primary, #{$uni-color-primary});
 	}
 
 	.content{

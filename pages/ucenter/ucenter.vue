@@ -11,6 +11,7 @@
  * 路由：/pages/ucenter/ucenter
 -->
 <template>
+<view class="center-page" :style="skinStyle">
 	<view class="center">
 
 		<!-- <uni-sign-in ref="signIn"></uni-sign-in> -->
@@ -39,6 +40,7 @@
 			</uni-list-item>
 		</uni-list>
 	</view>
+</view>
 </template>
 
 <script>
@@ -53,7 +55,9 @@
 		store,
 		mutations
 	} from '@/uni_modules/uni-id-pages/common/store.js'
+	import { tabBarSkin } from '@/common/tabbar-theme.js'
 	export default {
+		mixins: [tabBarSkin],
 		// #ifdef APP
 		onBackPress({from}) {
 			if(from=='backbutton'){
@@ -310,15 +314,17 @@
 		flex-direction: column;
 	}
 
-	page {
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	.center-page {
+		display: block;
+		min-height: calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px));
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 	}
 	/* #endif*/
 
 	.center {
 		flex: 1;
 		flex-direction: column;
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		max-width: 1200px;
 		margin: 0 auto;
 		width: 100%;
@@ -327,11 +333,11 @@
 	.user-info {
 		padding-top: 60px;
 		padding-bottom: 40px;
-		background-image: linear-gradient(135deg, #42b983 0%, #359568 100%);
+		background-image: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 		flex-direction: column;
 		align-items: center;
 		position: relative;
-		box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2);
+		box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 	}
 
 	.default-avatar {
@@ -407,7 +413,7 @@
 
 	.center-list-cell {
 		width: 750rpx;
-		background-color: #42b983;
+		background-color: var(--color-primary);
 		height: 40rpx;
 	}
 
@@ -436,7 +442,7 @@
 		border-radius: 12px;
 		margin-left: 24rpx;
 		margin-right: 24rpx;
-		box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+		box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 		overflow: hidden;
 	}
 
@@ -446,15 +452,15 @@
 	}
 
 	.center-list ::v-deep .uni-list-item:active {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 
-	.center-list ::v-deep .uni-list-item__icon {
+	.center-list ::v-deep .uni-list-item__icon .uni-icons {
 		transition: all 0.25s ease;
 	}
 
-	.center-list ::v-deep .uni-list-item:active .uni-list-item__icon {
-		color: #42b983 !important;
+	.center-list ::v-deep .uni-list-item:active .uni-list-item__icon .uni-icons {
+		color: var(--color-primary) !important;
 	}
 
 	.center-list ::v-deep .uni-list-item__content-title {
@@ -463,7 +469,7 @@
 	}
 
 	.center-list ::v-deep .uni-list-item:active .uni-list-item__content-title {
-		color: #42b983;
+		color: var(--color-primary);
 	}
 
 	/*修改边线粗细示例*/

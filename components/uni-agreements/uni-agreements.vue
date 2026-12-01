@@ -1,7 +1,7 @@
 <template>
 	<view class="root">
 		<checkbox-group @change="setAgree" class="checkbox-group">
-			<checkbox style="transform: scale(0.7);" color="#42b983" />
+			<checkbox style="transform: scale(0.7);" :color="skin.primary" />
 			<text>同意</text>
 		</checkbox-group>
 		<view class="item" v-for="(agreement,index) in agreements" :key="index">

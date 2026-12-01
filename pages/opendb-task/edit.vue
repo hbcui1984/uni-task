@@ -9,10 +9,11 @@
  * 路由：/pages/opendb-task/edit?id={taskId}&pid={projectId}
 -->
 <template>
+<view class="form-page" :style="skinStyle">
 	<view class="uni-container" style="max-width: 1200px;margin: 15px auto;">
 		<uni-forms ref="form" :value="formData" validate-trigger="submit" err-show-type="toast" :label-position="isWideScreen ? 'left' : 'top'" :label-width="isWideScreen ? '75px' : 0">
 			<uni-forms-item name="title" label="标题">
-				<uni-easyinput placeholder="任务标题" v-model="formData.title" trim="both" />
+				<uni-easyinput :primary-color="skin.primary" placeholder="任务标题" v-model="formData.title" trim="both" />
 			</uni-forms-item>
 			<uni-forms-item name="content" label="任务详情">
 				<textarea placeholder="这里可输入详细描述" @input="binddata('content', $event.detail.value)"
@@ -25,6 +26,7 @@
 			</view>
 		</uni-forms>
 	</view>
+</view>
 </template>
 
 <script>
@@ -147,8 +149,15 @@
 </script>
 
 <style>
+	/* #ifdef H5 */
+	.form-page { display: contents; }
 	page {
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	/* #endif */
+	/* #ifndef H5 */
+	.form-page {
+		display: flow-root;
+	/* #endif */
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		min-height: 100vh;
 	}
 
@@ -157,7 +166,7 @@
 		margin: 20px auto;
 		background-color: #ffffff;
 		border-radius: 12px;
-		box-shadow: 0 4px 14px rgba(66, 185, 131, 0.1);
+		box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.1);
 		padding: 24px 20px;
 	}
 
@@ -194,8 +203,8 @@
 	.uni-input-border:focus,
 	.uni-textarea-border:focus {
 		outline: none;
-		border-color: #42b983;
-		box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+		border-color: var(--color-primary);
+		box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 	}
 
 	.uni-input-border {
@@ -255,21 +264,21 @@
 
 <!-- 无 scoped 样式块，用于覆盖子组件样式（兼容小程序） -->
 <style lang="scss">
-/* edit.vue - 主要按钮样式 - 绿色主题 */
+/* edit.vue - 主要按钮样式 */
 .uni-container button[type="primary"] {
-	background-color: #42b983 !important;
-	border-color: #42b983 !important;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 	color: #ffffff;
 }
 
 .uni-container button[type="primary"]:hover {
-	background-color: #359568 !important;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.3);
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.3);
 	transform: translateY(-2px);
 }
 
 .uni-container button[type="primary"]:active {
-	background-color: #2a7a53 !important;
+	background-color: var(--color-primary-darker);
 	transform: translateY(0);
 }
 
@@ -281,25 +290,21 @@
 }
 
 .uni-container .uni-easyinput__content:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
-.uni-container .is-focused .uni-easyinput__content {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+.uni-container .uni-easyinput__content.is-focused:not(.is-input-error-border) {
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
-/* edit.vue - 清除图标颜色 - 绿色主题 */
-.uni-container .uni-easyinput__content-clear-icon {
-	color: #42b983 !important;
+/* edit.vue - 清除图标颜色 */
+.uni-container .uni-easyinput:not(.uni-easyinput-error) .content-clear-icon {
+	color: var(--color-primary) !important;
 }
 
-.uni-container .uni-icons {
-	color: #42b983 !important;
-}
-
-.uni-container .uni-easyinput__content-clear-icon:hover {
-	color: #359568 !important;
+.uni-container .uni-easyinput:not(.uni-easyinput-error) .content-clear-icon:hover {
+	color: var(--color-primary-dark) !important;
 }
 </style>

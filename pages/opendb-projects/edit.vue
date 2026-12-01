@@ -12,7 +12,7 @@
  * 权限：所有项目成员可查看，管理员可编辑
 -->
 <template>
-	<view class="page-wrapper">
+	<view class="page-wrapper" :style="skinStyle">
 		<!-- 自定义导航栏（仅移动端显示） -->
 		<CustomNavBar v-if="!isWideScreen" title="项目设置" />
 
@@ -20,7 +20,7 @@
 		<view v-else class="pc-page-header">
 			<view class="pc-header-left">
 				<view class="pc-back-btn" @click="handleCancel">
-					<uni-icons type="left" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="left" size="18" :color="skin.primary"></uni-icons>
 				</view>
 				<text class="pc-title">项目设置</text>
 			</view>
@@ -37,7 +37,7 @@
 			<!-- 基本信息 -->
 			<view class="section">
 				<view class="section-title">
-					<uni-icons type="info-filled" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="info-filled" size="18" :color="skin.primary"></uni-icons>
 					<text>基本信息</text>
 				</view>
 
@@ -66,7 +66,7 @@
 				</uni-forms-item>
 
 				<uni-forms-item name="name" label="项目名称" required>
-					<uni-easyinput v-model="formData.name" placeholder="请输入项目名称（2-50字符）" trim="both" :disabled="!isManager" />
+					<uni-easyinput :primary-color="skin.primary" v-model="formData.name" placeholder="请输入项目名称（2-50字符）" trim="both" :disabled="!isManager" />
 				</uni-forms-item>
 
 				<uni-forms-item name="description" label="项目描述">
@@ -88,7 +88,7 @@
 			<!-- 项目统计 -->
 			<view class="section" v-if="projectStats">
 				<view class="section-title">
-					<uni-icons type="bars" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="bars" size="18" :color="skin.primary"></uni-icons>
 					<text>项目统计</text>
 				</view>
 
@@ -115,7 +115,7 @@
 			<!-- 成员管理 -->
 			<view class="section">
 				<view class="section-title">
-					<uni-icons type="person-filled" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="person-filled" size="18" :color="skin.primary"></uni-icons>
 					<text>项目成员</text>
 					<button v-if="isManager" type="default" size="mini" class="btn-manage-members" @click="handleManageMembers">
 						管理成员
@@ -685,12 +685,12 @@
 		align-items: center;
 		justify-content: center;
 		border-radius: 8px;
-		background-color: #e6fcf5;
+		background-color: var(--color-bg-active);
 		cursor: pointer;
 		transition: all 0.2s ease;
 
 		&:hover {
-			background-color: #d1f7e8;
+			background-color: var(--color-primary-soft);
 		}
 	}
 
@@ -716,7 +716,7 @@
 			max-width: 880px;
 			margin: 20px auto;
 			border-radius: 12px;
-			box-shadow: 0 4px 14px rgba(66, 185, 131, 0.1);
+			box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.1);
 		}
 	}
 
@@ -731,7 +731,7 @@
 	/* 页面标题 */
 	.page-header {
 		padding: 32px 24px 24px;
-		background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+		background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 		border-bottom: 1px solid #e9ecef;
 
 		.header-title {
@@ -790,15 +790,15 @@
 				padding: 6px 16px;
 				font-size: 13px;
 				border-radius: 6px;
-				border: 1px solid #42b983;
-				color: #42b983;
+				border: 1px solid var(--color-primary);
+				color: var(--color-primary);
 				background-color: transparent;
 				transition: all 0.25s ease;
 				height: auto;
 				line-height: 1.5;
 
 				&:hover {
-					background-color: #f0fdf7;
+					background-color: var(--color-bg-hover);
 				}
 			}
 		}
@@ -832,21 +832,21 @@
 
 		.stat-item {
 			padding: 20px;
-			background: linear-gradient(135deg, #f0fdf7 0%, #e6fcf5 100%);
+			background: linear-gradient(135deg, var(--color-bg-hover) 0%, var(--color-bg-active) 100%);
 			border-radius: 12px;
 			text-align: center;
 			transition: all 0.25s ease;
 
 			&:hover {
 				transform: translateY(-2px);
-				box-shadow: 0 4px 12px rgba(66, 185, 131, 0.15);
+				box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.15);
 			}
 
 			.stat-value {
 				display: block;
 				font-size: 28px;
 				font-weight: 700;
-				color: #42b983;
+				color: var(--color-primary);
 				margin-bottom: 8px;
 				line-height: 1;
 			}
@@ -888,7 +888,7 @@
 				width: 36px;
 				height: 36px;
 				border-radius: 50%;
-				background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+				background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 				display: flex;
 				align-items: center;
 				justify-content: center;
@@ -1012,8 +1012,8 @@
 			}
 
 			&:hover {
-				border-color: #42b983;
-				background-color: #f0fdf7;
+				border-color: var(--color-primary);
+				background-color: var(--color-bg-hover);
 			}
 
 			.upload-text {
@@ -1058,7 +1058,7 @@
 	.danger-zone {
 		.section-title {
 			text {
-				color: #e74c3c !important;
+				color: #e74c3c;
 			}
 		}
 	}
@@ -1123,40 +1123,42 @@
 		color: #991b1b;
 	}
 
-	.danger-item__btn {
+	.danger-item button.danger-item__btn {
 		flex-shrink: 0;
-		padding: 8px 20px !important;
-		font-size: 13px !important;
-		border-radius: 6px !important;
-		font-weight: 500 !important;
-		transition: all 0.25s ease !important;
-		height: auto !important;
-		line-height: 1.5 !important;
+		padding: 8px 20px;
+		font-size: 13px;
+		border-radius: 6px;
+		font-weight: 500;
+		transition: all 0.25s ease;
+		height: auto;
+		line-height: 1.5;
 
 		@media screen and (min-width: 768px) {
-			padding: 10px 24px !important;
-			font-size: 14px !important;
+			padding: 10px 24px;
+			font-size: 14px;
 		}
 	}
 
-	.btn-warning {
-		background-color: #fef3c7 !important;
-		border: 1px solid #f59e0b !important;
-		color: #d97706 !important;
+	.danger-item button.btn-warning {
+		background-color: #fef3c7;
+		border: 1px solid #f59e0b;
+		color: #d97706;
 
-		&:hover {
-			background-color: #fde68a !important;
+		&:hover,
+		&.button-hover {
+			background-color: #fde68a;
 		}
 	}
 
-	.btn-danger {
-		background-color: #fee2e2 !important;
-		border: 1px solid #ef4444 !important;
-		color: #dc2626 !important;
+	.danger-item button.btn-danger {
+		background-color: #fee2e2;
+		border: 1px solid #ef4444;
+		color: #dc2626;
 
-		&:hover {
-			background-color: #ef4444 !important;
-			color: #ffffff !important;
+		&:hover,
+		&.button-hover {
+			background-color: #ef4444;
+			color: #ffffff;
 		}
 	}
 
@@ -1195,8 +1197,8 @@
 	.uni-input-border:focus,
 	.uni-textarea-border:focus {
 		outline: none;
-		border-color: #42b983;
-		box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+		border-color: var(--color-primary);
+		box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 	}
 
 	.uni-input-border {
@@ -1243,9 +1245,9 @@
 			color: #6c757d;
 
 			&:hover {
-				border-color: #42b983;
-				color: #42b983;
-				background-color: #f0fdf7;
+				border-color: var(--color-primary);
+				color: var(--color-primary);
+				background-color: var(--color-bg-hover);
 			}
 		}
 
@@ -1269,21 +1271,22 @@
 <style lang="scss">
 /* 全局样式（无 scoped）- 使用 .page-wrapper 前缀确保作用域 */
 
-/* 主要按钮样式 - 绿色主题 */
+/* 主要按钮样式 */
 .page-wrapper button[type="primary"] {
-	background-color: #42b983 !important;
-	border-color: #42b983 !important;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 	color: #ffffff;
 }
 
 .page-wrapper button[type="primary"]:hover {
-	background-color: #359568 !important;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.3);
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.3);
 	transform: translateY(-2px);
 }
 
-.page-wrapper button[type="primary"]:active {
-	background-color: #2a7a53 !important;
+.page-wrapper button[type="primary"]:active,
+.page-wrapper button[type="primary"].button-hover {
+	background-color: var(--color-primary-darker);
 	transform: translateY(0);
 }
 
@@ -1295,27 +1298,23 @@
 }
 
 .page-wrapper .uni-easyinput__content:hover {
-	border-color: #42b983;
-	background-color: #f0fdf7;
+	border-color: var(--color-primary);
+	background-color: var(--color-bg-hover);
 }
 
-.page-wrapper .is-focused .uni-easyinput__content {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+.page-wrapper .uni-easyinput__content.is-focused:not(.is-input-error-border) {
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
-/* 清除图标颜色 - 绿色主题 */
-.page-wrapper .uni-easyinput__content-clear-icon {
-	color: #42b983 !important;
-}
-
-.page-wrapper .uni-icons {
-	color: #42b983 !important;
+/* 清除图标颜色 */
+.page-wrapper .uni-easyinput:not(.uni-easyinput-error) .content-clear-icon {
+	color: var(--color-primary) !important;
 }
 
 /* 清除按钮hover效果 */
-.page-wrapper .uni-easyinput__content-clear-icon:hover {
-	color: #359568 !important;
+.page-wrapper .uni-easyinput:not(.uni-easyinput-error) .content-clear-icon:hover {
+	color: var(--color-primary-dark) !important;
 }
 
 .page-wrapper .uni-forms-item__label {

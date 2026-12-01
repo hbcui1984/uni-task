@@ -16,28 +16,12 @@
 
 @import '@/uni_modules/uni-scss/variables.scss';
 
-/* 行为相关颜色 */
+/* uni-ui 的 mix/lighten 等 Sass 函数需要编译期颜色。 */
 $uni-color-primary: #42b983;
 $uni-color-success: #18bc37;
 $uni-color-warning: #f3a73f;
 $uni-color-error: #e43d33;
 
-$themes: (
-	default: (
-		primary-color: $uni-color-primary,
-		success-color: $uni-color-success,
-		warn-color: $uni-color-error,
-		warning-color: $uni-color-warning,
-		error-color: $uni-color-error
-	),
-	green: (
-		primary-color: #42b983,
-		success-color: $uni-color-success,
-		warn-color: $uni-color-error,
-		warning-color: $uni-color-warning,
-		error-color: $uni-color-error
-	)
-);
 /* 兼容 uni-ui 相关颜色 */
 $uni-primary: $uni-color-primary;
 $uni-success: $uni-color-success;
@@ -96,7 +80,7 @@ $sub-menu-bg-color: darken($menu-bg-color, 8%); // 二级以下菜单背景色
 $menu-bg-color-hover: darken($menu-bg-color, 15%);
 // 菜单 hover 背景颜色
 $menu-text-color: #333; // 菜单前景色
-$menu-text-color-actived: #42b983; // 菜单激活前景色
+$menu-text-color-actived: var(--color-primary, #{$uni-color-primary}); // 菜单激活前景色
 $left-window-bg-color: $menu-bg-color; // 左侧窗口背景色
 $top-window-bg-color: #fff; // 顶部窗口背景色
 $top-window-text-color: #999; // 顶部窗口前景色

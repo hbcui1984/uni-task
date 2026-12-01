@@ -10,7 +10,7 @@
  * 路由：/pages/ucenter/settings/deactivate/deactivate
 -->
 <template>
-	<view class="content">
+	<view class="content" :style="skinStyle">
 		<text class="words" space="emsp">
 			一、注销是不可逆操作，注销后:\n 
 				1.帐号将无法登录、无法找回。\n

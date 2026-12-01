@@ -9,6 +9,7 @@
  * 路由：/pages/opendb-projects/detail?id={projectId}
 -->
 <template>
+<view class="project-detail-page" :style="skinStyle">
 	<view class="container">
 		<unicloud-db ref="udb" v-slot:default="{data, loading, error, options}" :options="options"
 			collection="opendb-projects" field="name,members" :where="queryWhere" :getone="true" :manual="true">
@@ -34,6 +35,7 @@
 			<button type="warn" class="btn-delete" @click="handleDelete">删除</button>
 		</view>
 	</view>
+</view>
 </template>
 
 <script>
@@ -103,8 +105,8 @@
 </script>
 
 <style>
-	page {
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+	.project-detail-page {
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		min-height: 100vh;
 	}
 
@@ -175,45 +177,48 @@
 </style>
 
 <style lang="scss">
-	/* 绿色主题按钮 */
-	.container button[type="primary"] {
-		background-color: #42b983 !important;
-		border-color: #42b983 !important;
+	/* 主题按钮 */
+	.project-detail-page .btns button[type="primary"] {
+		background-color: var(--color-primary);
+		border-color: var(--color-primary);
 		color: #ffffff;
 	}
 
-	.container button[type="primary"]:hover {
-		background-color: #359568 !important;
-		box-shadow: 0 4px 14px rgba(66, 185, 131, 0.3);
+	.project-detail-page .btns button[type="primary"]:hover {
+		background-color: var(--color-primary-dark);
+		box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.3);
 		transform: translateY(-2px);
 	}
 
-	.container button[type="primary"]:active {
-		background-color: #2a7a53 !important;
+	.project-detail-page .btns button[type="primary"]:active,
+	.project-detail-page .btns button[type="primary"].button-hover {
+		background-color: var(--color-primary-darker);
 		transform: translateY(0);
 	}
 
 	/* 默认按钮优化 */
-	.container button[type="default"] {
-		background-color: #ffffff !important;
-		color: #42b983 !important;
-		border: 1px solid #42b983 !important;
+	.project-detail-page .btns button[type="default"] {
+		background-color: #ffffff;
+		color: var(--color-primary);
+		border: 1px solid var(--color-primary);
 	}
 
-	.container button[type="default"]:hover {
-		background-color: #f0fdf7 !important;
-		border-color: #359568 !important;
-		color: #359568 !important;
+	.project-detail-page .btns button[type="default"]:hover,
+	.project-detail-page .btns button[type="default"].button-hover {
+		background-color: var(--color-bg-hover);
+		border-color: var(--color-primary-dark);
+		color: var(--color-primary-dark);
 	}
 
 	/* 警告按钮优化 */
-	.container button[type="warn"] {
-		background-color: #e74c3c !important;
-		border-color: #e74c3c !important;
+	.project-detail-page .btns button[type="warn"] {
+		background-color: #e74c3c;
+		border-color: #e74c3c;
 	}
 
-	.container button[type="warn"]:hover {
-		background-color: #c0392b !important;
+	.project-detail-page .btns button[type="warn"]:hover,
+	.project-detail-page .btns button[type="warn"].button-hover {
+		background-color: #c0392b;
 		box-shadow: 0 4px 14px rgba(231, 76, 60, 0.3);
 		transform: translateY(-2px);
 	}

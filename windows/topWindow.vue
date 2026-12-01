@@ -30,7 +30,7 @@
 						<text>动态</text>
 					</view>
 				</view>
-				<uni-icons @click="toggleSidebar" type="bars" class="menu-icon" size="30" color="#999"></uni-icons>
+				<uni-icons @click="toggleSidebar" type="bars" class="menu-icon" size="30" :color="skin.primary"></uni-icons>
 			</view>
 			<!-- navbar-middle 已移除，顶部导航不再显示页面标题 -->
 			<view class="navbar-right pointer">
@@ -55,6 +55,9 @@
 					<view class="uni-mask" @click="togglePopupMenu" />
 					<view class="navbar-menu">
 						<template v-if="userInfo.nickname || userInfo.username || userInfo.mobile || userInfo.email">
+							<view class="menu-item hover-highlight" @click="toggleTheme">
+								<text>切换主题</text>
+							</view>
 							<view class="menu-item hover-highlight" @click="changePassword">
 								<text>修改密码</text>
 							</view>
@@ -84,7 +87,7 @@
 <script>
 	import {
 		mapState,
-		mapMutations
+		mapActions
 	} from 'vuex'
 
 	import errorLog from '@/windows/components/error-log.vue'
@@ -107,30 +110,16 @@
 		data() {
 			return {
 				logo: '/static/logo.png',
-				themes: [{
-					text: '默认',
-					value: 'default'
-				}, {
-					text: '绿柔',
-					value: 'green'
-				}],
 				popupMenuOpened: false,
 				mpCapsule: 0,
 				currentPath: ''
 			}
 		},
 		computed: {
-			...mapState('app', ['appName', 'routes', 'theme']),
+			...mapState('app', ['appName', 'routes']),
 			...mapState('error', ['logs']),
 			userInfo() {
 				return this.$uniIdPagesStore.store.userInfo
-			},
-			themeIndex() {
-				let i = 0
-				this.themes.forEach((theme, index) => {
-					if (theme.value === this.theme) i = index
-				})
-				return i
 			}
 		},
 		mounted() {
@@ -149,7 +138,7 @@
 			uni.$off('routeChange', this.updateCurrentPath)
 		},
 		methods: {
-			...mapMutations('app', ['SET_THEME']),
+			...mapActions('app', ['toggleTheme']),
 			showErrorLogs() {
 				if (this.popupMenuOpened) {
 					this.popupMenuOpened = false
@@ -220,11 +209,6 @@
 						}
 					})
 				}
-			},
-			changeTheme(e) {
-				const index = typeof e === 'object' ? e.detail.value : e
-				const theme = this.themes[index].value || 'default'
-				if (this.theme !== theme) this.SET_THEME(theme)
 			}
 		}
 	}
@@ -235,9 +219,9 @@
 		height: 64px;
 		width: 100%;
 		box-sizing: border-box;
-		border-bottom: 2px solid #e6fcf5;
-		background: linear-gradient(to right, #ffffff, #fafdfb);
-		box-shadow: 0 2px 8px rgba(66, 185, 131, 0.08);
+		border-bottom: 2px solid var(--color-bg-active);
+		background: linear-gradient(to right, #ffffff, var(--color-primary-faint));
+		box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.08);
 		color: #2c3e50;
 		position: relative;
 		z-index: 1000;
@@ -263,14 +247,14 @@
 			width: 36px;
 			height: 36px;
 			border-radius: 8px;
-			box-shadow: 0 2px 8px rgba(66, 185, 131, 0.15);
+			box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.15);
 		}
 
 		.logo-text {
 			margin-left: 12px;
 			font-size: 18px;
 			font-weight: 600;
-			background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+			background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
 			-webkit-background-clip: text;
 			-webkit-text-fill-color: transparent;
 			background-clip: text;
@@ -286,7 +270,6 @@
 		width: 32px;
 		height: 32px;
 		line-height: 32px;
-		color: #42b983 !important;
 		transition: all 0.25s ease;
 	}
 
@@ -332,12 +315,12 @@
 				font-weight: 500;
 
 				&:hover {
-					color: #42b983;
-					background-color: #f0fdf7;
+					color: var(--color-primary);
+					background-color: var(--color-bg-hover);
 				}
 
 				&.active {
-					color: #42b983;
+					color: var(--color-primary);
 					position: relative;
 					font-weight: 600;
 
@@ -348,9 +331,9 @@
 						left: 20px;
 						right: 20px;
 						height: 3px;
-						background: linear-gradient(to right, #42b983, #359568);
+						background: linear-gradient(to right, var(--color-primary), var(--color-primary-dark));
 						border-radius: 3px 3px 0 0;
-						box-shadow: 0 -2px 8px rgba(66, 185, 131, 0.3);
+						box-shadow: 0 -2px 8px rgba(var(--color-primary-rgb), 0.3);
 					}
 				}
 			}
@@ -393,7 +376,7 @@
 	}
 
 	.menu-item:hover {
-		color: #42b983;
+		color: var(--color-primary);
 	}
 
 	.debug {
@@ -441,8 +424,8 @@
 		border-width: 6px;
 		margin-right: 3px;
 		border-top-width: 0;
-		border-bottom-color: #e6fcf5;
-		filter: drop-shadow(0 6px 12px rgba(66, 185, 131, 0.15));
+		border-bottom-color: var(--color-bg-active);
+		filter: drop-shadow(0 6px 12px rgba(var(--color-primary-rgb), 0.15));
 	}
 
 	.popup-menu__arrow::after {
@@ -504,9 +487,9 @@
 		background-color: #fff;
 		z-index: 999;
 		padding: 10px 0;
-		border: 1px solid #e6fcf5;
+		border: 1px solid var(--color-bg-active);
 		border-radius: 8px;
-		box-shadow: 0 6px 16px 0 rgba(66, 185, 131, 0.2);
+		box-shadow: 0 6px 16px 0 rgba(var(--color-primary-rgb), 0.2);
 	}
 
 	/* 小屏时，弹出下拉菜单 */
@@ -520,7 +503,7 @@
 	}
 
 	.hover-highlight:hover {
-		color: #42b983;
+		color: var(--color-primary);
 	}
 
 	.svg-icon {
@@ -549,7 +532,7 @@
 	}
 
 	.navbar-right-item-gap:hover {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 
 	/* 用户菜单 hover 效果 */
@@ -561,11 +544,11 @@
 	}
 
 	.navbar-user:hover {
-		background-color: #f0fdf7;
+		background-color: var(--color-bg-hover);
 	}
 
 	.navbar-user:hover .arrowdown {
-		color: #42b983 !important;
+		color: var(--color-primary) !important;
 	}
 
 	/* 图标 hover 效果 */
@@ -576,12 +559,12 @@
 	}
 
 	.navbar-right-item-gap:hover :deep(.uni-icons) {
-		color: #42b983 !important;
+		color: var(--color-primary) !important;
 	}
 
 	/* SVG 图标 hover 效果 */
 	.debug:hover .svg-icon {
-		fill: #42b983;
+		fill: var(--color-primary);
 		transition: all 0.25s ease;
 	}
 
@@ -594,7 +577,6 @@
 	}
 
 	.menu-icon:hover {
-		background-color: #f0fdf7;
-		color: #42b983 !important;
+		background-color: var(--color-bg-hover);
 	}
 </style>

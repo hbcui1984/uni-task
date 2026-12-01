@@ -12,7 +12,7 @@
  * 路由：/pages/opendb-projects/list
 -->
 <template>
-	<view class="container" :class="{ 'container--immersive': useImmersiveHeader }">
+	<view class="container" :class="{ 'container--immersive': useImmersiveHeader }" :style="skinStyle">
 		<view class="uni-header" :class="{ 'uni-header--immersive': useImmersiveHeader }" :style="headerStyle">
 			<!-- #ifndef MP-WEIXIN -->
 			<view class="header-title">
@@ -29,10 +29,10 @@
 			field="_id,name,cover,description">
 			<view v-if="error" class="error-message">{{error.message}}</view>
 			<view v-else-if="loading" class="loading-state">
-				<uni-load-more status="loading"></uni-load-more>
+				<uni-load-more :color="skin.primary" status="loading"></uni-load-more>
 			</view>
 			<view v-else-if="data && data.length > 0">
-				<uni-list>
+				<uni-list class="project-items">
 					<uni-list-item v-for="(item, index) in data" :key="index" showArrow :clickable="true"
 						@click="handleItemClick(item._id, item.name)">
 						<template v-slot:body>
@@ -62,7 +62,9 @@
 		getLayoutMetrics
 	} from '@/utils/layout.js'
 
+	import { tabBarSkin } from '@/common/tabbar-theme.js'
 	export default {
+		mixins: [tabBarSkin],
 		data() {
 			return {
 				safeAreaTop: 0,
@@ -149,7 +151,7 @@
 <style scoped>
 	.container {
 		min-height: 100vh;
-		background: linear-gradient(to bottom, #fafdfb, #f7f8fa);
+		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		padding: 24px;
 		padding-bottom: calc(24px + var(--tabbar-height, 50px) + var(--safe-area-bottom, 0px));
 		max-width: 1400px;
@@ -189,9 +191,9 @@
 		margin-bottom: 24px;
 		padding: 24px;
 		padding-top: calc(24px + var(--safe-area-top, 0px));
-		background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+		background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
 		border-radius: 12px;
-		box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2);
+		box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 	}
 
 	.header-title {
@@ -290,10 +292,13 @@
 		}
 	}
 
+	.header-actions button.uni-button {
+		background-color: #ffffff;
+		color: var(--color-primary);
+		border: 2px solid #ffffff;
+	}
+
 	.uni-button {
-		background-color: #ffffff !important;
-		color: #42b983 !important;
-		border: 2px solid #ffffff !important;
 		border-radius: 6px;
 		padding: 12px 24px;
 		font-size: 14px;
@@ -319,26 +324,28 @@
 		}
 	}
 
-	.uni-button:hover {
-		background-color: #f0fdf7 !important;
-		color: #359568 !important;
+	.header-actions button.uni-button:hover,
+	.header-actions button.uni-button.button-hover {
+		background-color: var(--color-bg-hover);
+		color: var(--color-primary-dark);
 		transform: translateY(-2px);
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 	}
 
-	.uni-button:active {
+	.header-actions button.uni-button:active {
 		transform: translateY(0);
 	}
 
-	.uni-button.secondary {
-		background-color: transparent !important;
-		color: #ffffff !important;
-		border: 2px solid #ffffff !important;
+	.header-actions button.uni-button.secondary {
+		background-color: transparent;
+		color: #ffffff;
+		border: 2px solid #ffffff;
 	}
 
-	.uni-button.secondary:hover {
-		background-color: rgba(255, 255, 255, 0.15) !important;
-		color: #ffffff !important;
+	.header-actions button.uni-button.secondary:hover,
+	.header-actions button.uni-button.secondary.button-hover {
+		background-color: rgba(255, 255, 255, 0.15);
+		color: #ffffff;
 	}
 
 	/* uni-list / uni-load-more 样式已移至无 scoped 块 */
@@ -429,8 +436,8 @@
 }
 
 .container .uni-list-item:hover {
-	border-color: #42b983;
-	box-shadow: 0 4px 12px rgba(66, 185, 131, 0.15);
+	border-color: var(--color-primary);
+	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.15);
 	transform: translateY(-2px);
 }
 
@@ -476,7 +483,7 @@
 }
 
 .container .uni-list-item:hover .uni-list-item__content-title {
-	color: #42b983;
+	color: var(--color-primary);
 }
 
 .container .uni-list-item__extra-text {
@@ -484,17 +491,12 @@
 	font-size: 13px;
 }
 
-.container .uni-list-item .uni-icons {
+.project-items .uni-list-item .uni-icons {
 	color: #adb5bd;
 	transition: all 0.25s ease;
 }
 
-.container .uni-list-item:hover .uni-icons {
-	color: #42b983;
-}
-
-/* 加载状态 */
-.container .uni-load-more {
-	color: #42b983;
+.project-items .uni-list-item:hover .uni-icons {
+	color: var(--color-primary) !important;
 }
 </style>

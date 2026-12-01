@@ -98,7 +98,7 @@ export default {
 	align-items: center;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
-	border-bottom: 2px solid #e6fcf5;
+	border-bottom: 2px solid var(--color-bg-active);
 }
 
 .section-title {
@@ -127,8 +127,8 @@ export default {
 }
 
 .attachment-item:hover {
-	border-color: #42b983;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.1);
 	transform: translateY(-1px);
 }
 
@@ -148,7 +148,7 @@ export default {
 }
 
 .action-link {
-	color: #42b983;
+	color: var(--color-primary);
 	font-size: 12px;
 	cursor: pointer;
 	font-weight: 600;
@@ -158,7 +158,7 @@ export default {
 }
 
 .action-link:hover {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	text-decoration: none;
 }
 
@@ -184,15 +184,17 @@ export default {
 }
 
 .task-attachments button[type="primary"] {
-	background-color: #42b983;
-	border-color: #42b983;
+	color: #fff;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 	border-radius: 6px;
 	font-weight: 500;
 	transition: all 0.25s ease;
 }
 
-.task-attachments button[type="primary"]:hover {
-	background-color: #359568;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2);
+.task-attachments button[type="primary"]:hover,
+.task-attachments button[type="primary"].button-hover {
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 }
 </style>

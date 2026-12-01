@@ -30,7 +30,7 @@
 				class="subtask-item">
 				<checkbox-group @change="(e) => handleSubTaskStatusChange(e, item)">
 					<label class="subtask-label">
-						<checkbox :checked="item.status == 2" :value="item._id" color="#42b983" />
+						<checkbox :checked="item.status == 2" :value="item._id" :color="skin.primary" />
 						<text :class="{ 'subtask-completed': item.status == 2 }">
 							{{ item.title }}
 						</text>
@@ -109,7 +109,7 @@ export default {
 	align-items: center;
 	margin-bottom: 16px;
 	padding-bottom: 12px;
-	border-bottom: 2px solid #e6fcf5;
+	border-bottom: 2px solid var(--color-bg-active);
 }
 
 .section-title {
@@ -120,10 +120,10 @@ export default {
 
 .task-count {
 	margin-left: 8px;
-	color: #42b983;
+	color: var(--color-primary);
 	font-size: 14px;
 	font-weight: 600;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	padding: 2px 8px;
 	border-radius: 12px;
 }
@@ -151,8 +151,8 @@ export default {
 
 .subtask-input:focus {
 	outline: none;
-	border-color: #42b983;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .subtask-items {
@@ -173,8 +173,8 @@ export default {
 }
 
 .subtask-item:hover {
-	border-color: #42b983;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .subtask-label {
@@ -222,29 +222,31 @@ export default {
 <style lang="scss">
 /* SubTaskList - Checkbox 样式 */
 .sub-task-list checkbox .uni-checkbox-input {
-	border-color: #42b983;
+	border-color: var(--color-primary);
 }
 
 .sub-task-list checkbox .uni-checkbox-input.uni-checkbox-input-checked {
-	background-color: #42b983;
-	border-color: #42b983;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 }
 
 /* SubTaskList - 按钮样式 */
 .sub-task-list button[type="primary"] {
-	background-color: #42b983;
-	border-color: #42b983;
+	color: #fff;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
 	border-radius: 6px;
 	font-weight: 500;
 	transition: all 0.25s ease;
 }
 
-.sub-task-list button[type="primary"]:hover {
-	background-color: #359568;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2);
+.sub-task-list button[type="primary"]:hover,
+.sub-task-list button[type="primary"].button-hover {
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 }
 
-.sub-task-list button[type="primary"]:disabled {
+.sub-task-list button[type="primary"][disabled] {
 	background-color: #adb5bd;
 	border-color: #adb5bd;
 	opacity: 0.6;

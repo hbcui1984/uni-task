@@ -1,5 +1,16 @@
 # uni-task 主题换肤指南
 
+## 运行时切换
+
+在「设置 → 账号设置 → 切换主题」点一次，可在 Vue 绿（`#42b983`）和晴空蓝（`#3478d4`）之间切换。宽屏也可在右上角账户菜单切换。应用将选择保存在 `uni-task-theme`，下次启动自动恢复。
+
+业务样式使用 `var(--color-primary)` 等主题变量。`checkbox`、`uni-icons` 等接受颜色属性的组件使用 `:color="skin.primary"`。新增页面在根 `view` 绑定 `:style="skinStyle"`，使小程序和 App 内的子组件继承同一套颜色。成功、危险和四级任务优先级使用各自的语义色。
+
+新增皮肤时，在 `common/theme.js` 的 `skins` 中添加色表，并在 `static/tabbar` 提供四张对应的选中图标，命名为 `<原图名>_active_<主题名>.png`。[视觉回归说明](../tests/visual-theme/README.md)
+
+<details>
+<summary>旧版编译期定制示例（历史参考）</summary>
+
 > 本文以「钉钉蓝」为例，演示如何快速将 uni-task 切换为自定义主题色。
 
 **推广文章标题备选：**
@@ -448,3 +459,5 @@ uni-task 的主题系统采用「三层架构」：
 ---
 
 **欢迎 Star 支持：** https://github.com/hbcui1984/uni-task
+
+</details>

@@ -1,6 +1,6 @@
 <!-- 用户资料页 -->
 <template>
-	<view class="uni-content">
+	<view class="uni-content" :style="skinStyle">
 		<view class="avatar">
 			<uni-id-pages-avatar width="260rpx" height="260rpx"></uni-id-pages-avatar>
 		</view>

@@ -10,7 +10,7 @@
  * 路由：/pages/ucenter/about/about
 -->
 <template>
-	<view class="about">
+	<view class="about" :style="skinStyle">
 		<view class="box">
 			<image class="logo-img" :src="about.logo"></image>
 			<text class="tip app-name">{{about.appName}}</text>

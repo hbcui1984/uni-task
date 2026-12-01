@@ -12,13 +12,13 @@
  * 路由：/pages/opendb-task/list?id={projectId}&name={projectName}
 -->
 <template>
-	<view class="container">
+	<view class="container task-list-page" :style="skinStyle">
 		<!-- 自定义导航栏（仅移动端非微信小程序显示） -->
 		<!-- #ifndef MP-WEIXIN -->
 		<CustomNavBar v-if="!isWideScreen" :title="project_name" subtitle="任务管理">
 			<template #right>
 				<view class="nav-action-btn" @click="openProjectMenu">
-					<uni-icons type="more-filled" size="20" color="#42b983"></uni-icons>
+					<uni-icons type="more-filled" size="20" :color="skin.primary"></uni-icons>
 				</view>
 			</template>
 		</CustomNavBar>
@@ -28,7 +28,7 @@
 		<view v-if="isWideScreen" class="pc-page-header">
 			<view class="pc-header-left">
 				<view class="pc-back-btn" @click="goBack">
-					<uni-icons type="left" size="18" color="#42b983"></uni-icons>
+					<uni-icons type="left" size="18" :color="skin.primary"></uni-icons>
 				</view>
 				<view class="pc-header-title">
 					<text class="pc-title">{{ project_name }}</text>
@@ -37,7 +37,7 @@
 			</view>
 			<view class="pc-header-right">
 				<view class="nav-action-btn" @click="openProjectMenu">
-					<uni-icons type="more-filled" size="20" color="#42b983"></uni-icons>
+					<uni-icons type="more-filled" size="20" :color="skin.primary"></uni-icons>
 				</view>
 			</view>
 		</view>
@@ -48,7 +48,7 @@
 				<view class="task-label">任务</view>
 				<view class="task-btns">
 					<button type="primary" @click="addTask()" class="add-task-btn" size="mini">
-						<uni-icons type="plusempty" size="12" color="#42b983"></uni-icons>
+						<uni-icons type="plusempty" size="12" :color="skin.primary"></uni-icons>
 						<text>任务</text>
 					</button>
 					<button type="default" @click="addGroup" class="add-group-btn" size="mini">
@@ -79,8 +79,8 @@
 					:class="{ 'mobile-filter-btn--active': hasActiveFilter }"
 					@click="openFilterPopup"
 				>
-					<uni-icons type="settings" size="15" :color="hasActiveFilter ? '#42b983' : '#6c757d'"></uni-icons>
-					<text class="mobile-btn-label" :style="{ color: hasActiveFilter ? '#42b983' : '#6c757d' }">筛选</text>
+					<uni-icons type="settings" size="15" :color="hasActiveFilter ? skin.primary : '#6c757d'"></uni-icons>
+					<text class="mobile-btn-label">筛选</text>
 				</view>
 				<!-- #ifdef MP-WEIXIN -->
 				<view class="mobile-menu-btn" @click="openProjectMenu">
@@ -160,7 +160,7 @@
 				<text>已归档清单</text>
 			</view>
 			<view class="bottom-link" @click="goToCompletedTasks">
-				<uni-icons type="checkmarkempty" size="16" color="#42b983"></uni-icons>
+				<uni-icons type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 				<text>已完成任务</text>
 			</view>
 		</view>
@@ -213,10 +213,10 @@
 				<view class="group-popup__content">
 					<uni-forms>
 						<uni-forms-item label="分组名称">
-							<uni-easyinput v-model="newGroup.name" placeholder="请输入分组名称" />
+							<uni-easyinput :primary-color="skin.primary" v-model="newGroup.name" placeholder="请输入分组名称" />
 						</uni-forms-item>
 						<uni-forms-item label="排序">
-							<uni-easyinput type="number" v-model="newGroup.order" placeholder="请输入排序号" />
+							<uni-easyinput :primary-color="skin.primary" type="number" v-model="newGroup.order" placeholder="请输入排序号" />
 						</uni-forms-item>
 					</uni-forms>
 				</view>
@@ -234,10 +234,10 @@
 				<view class="group-popup__content">
 					<uni-forms>
 						<uni-forms-item label="分组名称">
-							<uni-easyinput v-model="editGroup.name" placeholder="请输入分组名称" />
+							<uni-easyinput :primary-color="skin.primary" v-model="editGroup.name" placeholder="请输入分组名称" />
 						</uni-forms-item>
 						<uni-forms-item label="排序">
-							<uni-easyinput type="number" v-model="editGroup.order" placeholder="请输入排序号" />
+							<uni-easyinput :primary-color="skin.primary" type="number" v-model="editGroup.order" placeholder="请输入排序号" />
 						</uni-forms-item>
 					</uni-forms>
 				</view>
@@ -272,11 +272,6 @@
 		mixins: [responsiveMixin],
 		data() {
 			return {
-				// uni-fab 样式配置
-				fabPattern: {
-					buttonColor: '#42b983',
-					iconColor: '#fff'
-				},
 				project_name: '',
 				project_id: '',
 				taskList: [],
@@ -315,6 +310,9 @@
 			}
 		},
 		computed: {
+			fabPattern() {
+				return { buttonColor: this.skin.primary, iconColor: '#fff' }
+			},
 			assigneeOptions() {
 				return [
 					{ value: '', text: '全部' },
@@ -1212,13 +1210,13 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 8px;
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 	cursor: pointer;
 	transition: all 0.2s ease;
 }
 
 .pc-back-btn:hover {
-	background-color: #d1f7e8;
+	background-color: var(--color-primary-soft);
 }
 
 .pc-header-title {
@@ -1313,7 +1311,7 @@
 }
 
 .bottom-link:last-child:hover {
-	background-color: #f0fdf7;
+	background-color: var(--color-bg-hover);
 }
 
 .bottom-link text {
@@ -1326,7 +1324,7 @@
 }
 
 .bottom-link:last-child text {
-	color: #42b983;
+	color: var(--color-primary);
 }
 
 /* 任务操作栏 */
@@ -1337,9 +1335,9 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 18px 24px;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%);
+	background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
 	border-radius: 12px;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.25);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.25);
 	transition: all 0.25s ease;
 }
 
@@ -1371,10 +1369,10 @@
 		gap: 8px;
 	}
 
-	.add-task-btn,
-	.add-group-btn {
-		padding: 6px 12px !important;
-		font-size: 12px !important;
+	.task-btns button.add-task-btn,
+	.task-btns button.add-group-btn {
+		padding: 6px 12px;
+		font-size: 12px;
 	}
 
 	.filter-trigger {
@@ -1385,7 +1383,7 @@
 }
 
 .task-actions:hover {
-	box-shadow: 0 4px 12px rgba(66, 185, 131, 0.35);
+	box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.35);
 	transform: translateY(-1px);
 }
 
@@ -1419,42 +1417,44 @@
 	gap: 10px;
 }
 
-.add-task-btn,
-.add-group-btn {
-	display: flex !important;
-	align-items: center !important;
-	gap: 5px !important;
-	border-radius: 8px !important;
-	font-weight: 600 !important;
-	transition: all 0.25s ease !important;
-	font-size: 13px !important;
-	padding: 8px 16px !important;
-	line-height: 1 !important;
+.task-btns button.add-task-btn,
+.task-btns button.add-group-btn {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	border-radius: 8px;
+	font-weight: 600;
+	transition: all 0.25s ease;
+	font-size: 13px;
+	padding: 8px 16px;
+	line-height: 1;
 }
 
-.add-task-btn {
-	background-color: #ffffff !important;
-	border-color: #ffffff !important;
-	color: #42b983 !important;
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1) !important;
+.task-btns button.add-task-btn {
+	background-color: #ffffff;
+	border-color: #ffffff;
+	color: var(--color-primary);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-.add-task-btn:hover {
-	background-color: #f0fdf7 !important;
-	transform: translateY(-2px) !important;
-	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15) !important;
+.task-btns button.add-task-btn:hover,
+.task-btns button.add-task-btn.button-hover {
+	background-color: var(--color-bg-hover);
+	transform: translateY(-2px);
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
-.add-group-btn {
-	background-color: rgba(255, 255, 255, 0.15) !important;
-	color: #ffffff !important;
-	border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+.task-btns button.add-group-btn {
+	background-color: rgba(255, 255, 255, 0.15);
+	color: #ffffff;
+	border: 1.5px solid rgba(255, 255, 255, 0.8);
 }
 
-.add-group-btn:hover {
-	background-color: rgba(255, 255, 255, 0.25) !important;
-	border-color: #ffffff !important;
-	transform: translateY(-2px) !important;
+.task-btns button.add-group-btn:hover,
+.task-btns button.add-group-btn.button-hover {
+	background-color: rgba(255, 255, 255, 0.25);
+	border-color: #ffffff;
+	transform: translateY(-2px);
 }
 
 .filter-trigger {
@@ -1486,7 +1486,7 @@
 	height: 8px;
 	background-color: #ffcc00;
 	border-radius: 50%;
-	border: 2px solid #42b983;
+	border: 2px solid var(--color-primary);
 }
 
 /* 筛选弹出层 */
@@ -1558,33 +1558,35 @@
 	background-color: #fafafa;
 }
 
-.filter-popup__btn {
+.filter-popup__footer button.filter-popup__btn {
 	flex: 1;
-	padding: 10px 0 !important;
-	border-radius: 8px !important;
-	font-size: 14px !important;
-	font-weight: 500 !important;
-	transition: all 0.2s ease !important;
+	padding: 10px 0;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 500;
+	transition: all 0.2s ease;
 }
 
-.filter-popup__btn--reset {
-	background-color: #f7f8fa !important;
-	color: #6c757d !important;
-	border: 1px solid #e9ecef !important;
+.filter-popup__footer button.filter-popup__btn--reset {
+	background-color: #f7f8fa;
+	color: #6c757d;
+	border: 1px solid #e9ecef;
 }
 
-.filter-popup__btn--reset:hover {
-	background-color: #e9ecef !important;
+.filter-popup__footer button.filter-popup__btn--reset:hover,
+.filter-popup__footer button.filter-popup__btn--reset.button-hover {
+	background-color: #e9ecef;
 }
 
-.filter-popup__btn--confirm {
-	background-color: #42b983 !important;
-	color: #ffffff !important;
-	border: none !important;
+.filter-popup__footer button.filter-popup__btn--confirm {
+	background-color: var(--color-primary);
+	color: #ffffff;
+	border: none;
 }
 
-.filter-popup__btn--confirm:hover {
-	background-color: #359568 !important;
+.filter-popup__footer button.filter-popup__btn--confirm:hover,
+.filter-popup__footer button.filter-popup__btn--confirm.button-hover {
+	background-color: var(--color-primary-dark);
 }
 
 /* 弹出层下拉样式 - 已移至无 scoped 块 */
@@ -1619,7 +1621,7 @@
 	color: #2c3e50;
 	margin-bottom: 24px;
 	padding-bottom: 16px;
-	border-bottom: 2px solid #e6fcf5;
+	border-bottom: 2px solid var(--color-bg-active);
 }
 
 .popup-content {
@@ -1635,24 +1637,27 @@
 }
 
 .popup-buttons button {
-	border-radius: 8px !important;
-	font-weight: 500 !important;
-	padding: 10px 24px !important;
-	transition: all 0.25s ease !important;
+	border-radius: 8px;
+	font-weight: 500;
+	padding: 10px 24px;
+	transition: all 0.25s ease;
 }
 
 .popup-buttons button[type="primary"] {
-	background-color: #42b983 !important;
-	border-color: #42b983 !important;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #ffffff;
 }
 
-.popup-buttons button[type="primary"]:hover {
-	background-color: #359568 !important;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2) !important;
+.popup-buttons button[type="primary"]:hover,
+.popup-buttons button[type="primary"].button-hover {
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 }
 
-.popup-buttons button[type="default"]:hover {
-	background-color: #f7f8fa !important;
+.popup-buttons button[type="default"]:hover,
+.popup-buttons button[type="default"].button-hover {
+	background-color: #f7f8fa;
 }
 
 /* 分组弹出层 */
@@ -1669,7 +1674,7 @@
 	text-align: center;
 	color: #2c3e50;
 	padding-bottom: 16px;
-	border-bottom: 2px solid #e6fcf5;
+	border-bottom: 2px solid var(--color-bg-active);
 }
 
 .group-popup__content {
@@ -1683,20 +1688,22 @@
 }
 
 .group-popup__buttons button {
-	border-radius: 8px !important;
-	font-weight: 500 !important;
-	padding: 10px 24px !important;
-	transition: all 0.25s ease !important;
+	border-radius: 8px;
+	font-weight: 500;
+	padding: 10px 24px;
+	transition: all 0.25s ease;
 }
 
 .group-popup__buttons button[type="primary"] {
-	background-color: #42b983 !important;
-	border-color: #42b983 !important;
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #ffffff;
 }
 
-.group-popup__buttons button[type="primary"]:hover {
-	background-color: #359568 !important;
-	box-shadow: 0 4px 14px rgba(66, 185, 131, 0.2) !important;
+.group-popup__buttons button[type="primary"]:hover,
+.group-popup__buttons button[type="primary"].button-hover {
+	background-color: var(--color-primary-dark);
+	box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.2);
 }
 
 /* uni-forms / uni-data-select / uni-popup 样式优化 - 已移至无 scoped 块 */
@@ -1758,7 +1765,7 @@
 }
 
 .mobile-filter-btn--active {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 
 /* #ifdef MP-WEIXIN */
@@ -1773,7 +1780,7 @@
 }
 
 .mobile-menu-btn:active {
-	background-color: #e6fcf5;
+	background-color: var(--color-bg-active);
 }
 /* #endif */
 
@@ -1781,6 +1788,10 @@
 	font-size: 13px;
 	color: #6c757d;
 	line-height: 1;
+}
+
+.mobile-filter-btn--active .mobile-btn-label {
+	color: var(--color-primary);
 }
 
 </style>
@@ -1798,15 +1809,15 @@
 	width: 56px !important;
 	height: 56px !important;
 	border-radius: 28px !important;
-	background: linear-gradient(135deg, #42b983 0%, #359568 100%) !important;
-	box-shadow: 0 4px 16px rgba(66, 185, 131, 0.4) !important;
+	background-image: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+	box-shadow: 0 4px 16px rgba(var(--color-primary-rgb), 0.4) !important;
 	z-index: 100 !important;
 	transition: all 0.25s ease !important;
 }
 
 .mobile-fab .uni-fab__circle:active {
 	transform: scale(0.92) !important;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.3) !important;
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.3) !important;
 }
 
 /* ===== list.vue - 弹出层下拉样式 ===== */
@@ -1819,39 +1830,37 @@
 	overflow-y: auto;
 }
 
-.container .uni-popup__wrapper {
+.task-list-page .uni-popup__wrapper {
 	overflow: visible !important;
 	border-radius: 12px !important;
 }
 
 /* ===== list.vue - uni-forms 样式优化 ===== */
-.container .uni-forms-item__label {
+.task-list-page .uni-forms-item__label {
 	color: #2c3e50;
 	font-weight: 500;
 }
 
-.container .uni-easyinput__content-input {
-	border-color: #e9ecef !important;
-	border-radius: 6px !important;
+.task-list-page .uni-easyinput__content {
+	border-radius: 6px;
 }
 
-.container .uni-easyinput__content-input:focus {
-	border-color: #42b983 !important;
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1) !important;
+.task-list-page .uni-easyinput__content.is-focused:not(.is-input-error-border) {
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 /* ===== list.vue - uni-data-select 样式优化 ===== */
-.container .uni-stat__select {
-	border-color: #e9ecef !important;
-	border-radius: 8px !important;
+.task-list-page .uni-select {
+	border-color: #e9ecef;
+	border-radius: 8px;
 }
 
-.container .uni-stat__select:hover {
-	border-color: #42b983 !important;
+.task-list-page .uni-select:hover {
+	border-color: var(--color-primary);
 }
 
-.container .uni-stat__select-text {
-	color: #42b983 !important;
-	font-weight: 500 !important;
+.task-list-page .uni-stat__actived .uni-select__input-text {
+	color: var(--color-primary);
+	font-weight: 500;
 }
 </style>

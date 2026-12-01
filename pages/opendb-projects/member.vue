@@ -12,7 +12,7 @@
  * 权限：仅项目管理员可访问完整功能
 -->
 <template>
-	<view class="page-container">
+	<view class="page-container" :style="skinStyle">
 		<!-- 自定义导航栏 -->
 		<CustomNavBar :title="projectName" subtitle="项目成员管理" />
 
@@ -73,7 +73,7 @@
 					<switch
 						:checked="item.join_project"
 						@change="switchChange($event, item._id)"
-						color="#42b983"
+						:color="skin.primary"
 						class="member-switch"
 					/>
 				</view>
@@ -406,7 +406,7 @@
 }
 
 .search-box:focus-within {
-	box-shadow: 0 0 0 3px rgba(66, 185, 131, 0.1);
+	box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .search-icon {
@@ -479,13 +479,13 @@
 	width: 48px;
 	height: 48px;
 	border-radius: var(--radius-full);
-	background: linear-gradient(135deg, #42b983, #5fd89f);
+	background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	margin-right: var(--spacing-md);
 	flex-shrink: 0;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.2);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.2);
 }
 
 .avatar-text {
@@ -590,8 +590,8 @@
 <!-- 非 scoped 样式，用于覆盖 switch 组件颜色 -->
 <style>
 /* H5 平台 switch 选中颜色 */
-.uni-switch-input.uni-switch-input-checked {
-	background-color: #42b983 !important;
-	border-color: #42b983 !important;
+.member-switch .uni-switch-input.uni-switch-input-checked {
+	background-color: var(--color-primary) !important;
+	border-color: var(--color-primary) !important;
 }
 </style>

@@ -2,7 +2,7 @@
 	<view class="task-info">
 		<!-- 负责人 -->
 		<view class="info-item">
-			<uni-icons type="contact" class="info-icon"></uni-icons>
+			<uni-icons type="contact" :color="skin.primary" class="info-icon"></uni-icons>
 			<uni-data-select
 				class="info-select"
 				:clear-icon="false"
@@ -14,7 +14,7 @@
 
 		<!-- 截止日期 -->
 		<view class="info-item">
-			<uni-icons type="calendar" class="info-icon"></uni-icons>
+			<uni-icons type="calendar" :color="skin.primary" class="info-icon"></uni-icons>
 			<view :class="{ 'deadline-overdue': isOverdue }">
 				<uni-datetime-picker
 					type="date"
@@ -27,7 +27,7 @@
 
 		<!-- 优先级 -->
 		<view class="info-item">
-			<uni-icons type="tune" class="info-icon"></uni-icons>
+			<uni-icons type="tune" :color="skin.primary" class="info-icon"></uni-icons>
 			<picker
 				:value="task.priority"
 				:range="priorityOptions"
@@ -112,12 +112,11 @@ export default {
 }
 
 .info-item:hover {
-	border-color: #42b983;
-	box-shadow: 0 2px 8px rgba(66, 185, 131, 0.1);
+	border-color: var(--color-primary);
+	box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.1);
 }
 
 .info-icon {
-	color: #42b983;
 	font-size: 18px;
 }
 
@@ -136,8 +135,8 @@ export default {
 }
 
 .info-picker:hover {
-	background-color: #e6fcf5;
-	color: #42b983;
+	background-color: var(--color-bg-active);
+	color: var(--color-primary);
 }
 
 .deadline-overdue {
@@ -151,12 +150,12 @@ export default {
 <style lang="scss">
 /* TaskInfo - uni-datetime-picker 样式优化 */
 .task-info .uni-date-x {
-	color: #42b983;
+	color: var(--color-primary);
 	font-weight: 500;
 }
 
 .task-info .uni-date-x:hover {
-	color: #359568;
+	color: var(--color-primary-dark);
 }
 
 /* TaskInfo - uni-data-select 样式优化 */
@@ -164,12 +163,12 @@ export default {
 	border-color: transparent;
 }
 
-.task-info .uni-stat__select:hover {
-	border-color: #42b983;
+.task-info .uni-select:hover {
+	border-color: var(--color-primary);
 }
 
-.task-info .uni-stat__select-text {
-	color: #42b983;
+.task-info .uni-stat__actived .uni-select__input-text {
+	color: var(--color-primary);
 	font-weight: 500;
 }
 </style>
