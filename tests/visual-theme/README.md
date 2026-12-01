@@ -59,3 +59,11 @@ ln -s "$R/tools" "$I/tools"
 ## 微信端逻辑
 
 微信开发构建完成后，在项目根目录运行 `node tests/visual-theme/mp.cjs`。它加载编译产物中的 Vuex、页面主题和底栏模块，用内存实现的宿主 API 校验主题恢复、四张图标的路径、再次显示时的失败重试以及切回默认色。
+
+## Web 登录页
+
+将运行中 Web 项目的本地地址传给 `login.cjs`。用例通过首页的登录拦截和登录页直达地址进入，点击输入行上沿并输入测试文字，检查焦点颜色及快捷登录的对齐，再切换到短信登录页。覆盖 390、689、690 和 1440px 两套配色。可选的第二个参数指定已存在的截图目录。
+
+```sh
+NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/login.cjs "$WEB_URL" "$R"
+```
