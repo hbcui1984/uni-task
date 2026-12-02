@@ -13,7 +13,7 @@
           @click="handleTaskClick(item._id)"
         >
           <!-- PC端悬浮操作按钮 -->
-          <view class="task-hover-actions" v-if="isPC">
+          <view class="task-hover-actions" v-if="isPC" @click.stop>
             <view class="hover-action-btn hover-action-btn--danger" @click.stop="deleteTask(item._id)">
               <uni-icons type="trash" size="14" color="#e74c3c"></uni-icons>
             </view>
@@ -160,7 +160,7 @@
           @click="handleTaskClick(item._id)"
         >
           <!-- PC端悬浮操作按钮 -->
-          <view class="task-hover-actions" v-if="isPC">
+          <view class="task-hover-actions" v-if="isPC" @click.stop>
             <view class="hover-action-btn hover-action-btn--danger" @click.stop="deleteTask(item._id)">
               <uni-icons type="trash" size="14" color="#e74c3c"></uni-icons>
             </view>
@@ -657,10 +657,9 @@ export default {
 
 /* PC端悬浮操作按钮 */
 .task-hover-actions {
-  position: absolute;
-  right: 12px;
-  top: 0;
-  transform: translateY(-50%);
+  order: 1;
+  flex: none;
+  margin-right: 8px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -669,9 +668,20 @@ export default {
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.3);
   opacity: 0;
-  transition: all 0.2s ease;
+  transition: opacity 0.2s ease;
   z-index: 10;
   visibility: hidden;
+}
+
+/* 1200px 的页面容器两侧有足够留白时，操作栏紧贴当前行左缘。 */
+@media (min-width: 1280px) {
+  .task-hover-actions {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-right: 0;
+  }
 }
 
 .task-item-wrapper:hover .task-hover-actions {

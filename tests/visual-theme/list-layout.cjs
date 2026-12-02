@@ -6,7 +6,7 @@ const { chromium } = require('playwright')
 const build = require('./build.cjs')
 const { openSession, taskHeader, settle } = require('./browser.cjs')
 
-const widths = [320, 375, 390, 767, 768, 799, 800, 1200, 1440, 1920]
+const widths = [320, 375, 390, 767, 768, 799, 800, 1200, 1279, 1280, 1440, 1920]
 const colors = { default: 'rgb(66, 185, 131)', blue: 'rgb(52, 120, 212)' }
 const sameEdges = (a, b) => a && b && a.every((n, i) => Math.abs(n - b[i]) <= 1)
 
@@ -51,10 +51,53 @@ function measure(root, { projects, before, taskHeader }) {
       left: Math.max(0, ...boxes.map(el => -edges(el)[0])), right: Math.max(0, ...boxes.map(el => edges(el)[1] - width)) } }
 }
 
+async function checkHoverActions({ page, width }, tasks, theme, dir) {
+  if (width < 768) {
+    assert.equal(await tasks.locator('.task-hover-actions').count(), 0)
+    return
+  }
+  for (const [title, id] of [['Review navigation', 't-review'], ['Check contrast', 't-contrast']]) {
+    const row = tasks.locator('.task-item-wrapper').filter({ hasText: title })
+    const bar = row.locator('.task-hover-actions')
+    await row.locator('.task-title').hover()
+    await bar.waitFor()
+    const [rowBox, barBox, metaBox] = await Promise.all([row, bar, row.locator('.task-actions')].map(el => el.boundingBox()))
+    const middle = rowBox.y + rowBox.height / 2
+    const barRight = barBox.x + barBox.width
+    assert.ok(Math.abs(barBox.y + barBox.height / 2 - middle) <= 1, `${title} 操作栏应居中于本行`)
+    assert.ok(barBox.x >= 0 && barRight <= width, '两个按钮应完整可见')
+    if (width >= 1280) assert.ok(barRight <= rowBox.x + 1, '宽屏操作栏应在行外左侧')
+    else assert.ok(barBox.x >= metaBox.x + metaBox.width && barRight <= rowBox.x + rowBox.width, '窄屏操作栏应在负责人右侧')
+
+    await page.mouse.move(width >= 1280 ? rowBox.x + 2 : barBox.x - 2, middle)
+    const buttons = await bar.locator('.hover-action-btn').all()
+    assert.equal(buttons.length, 2)
+    for (const button of buttons) {
+      const box = await button.boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
+      assert.ok(await button.evaluate(el => el.matches(':hover')), `${title} 按钮应能从行内移入`)
+    }
+    if (width === 800 || width === 1920) {
+      if (id === 't-contrast') await page.screenshot({ path: path.join(dir, `${theme}-${width}-row-hover.png`), animations: 'disabled' })
+      await bar.locator('.uniui-trash').click()
+      const modal = page.locator('uni-modal')
+      await modal.getByText(`确定要删除任务"${title}"吗？此操作不可恢复。`, { exact: true }).waitFor()
+      await modal.getByText('取消', { exact: true }).click()
+      await row.hover()
+      await bar.locator('.uniui-compose').click()
+      await page.waitForURL(url => url.pathname === '/pages/opendb-task/edit' && url.searchParams.get('id') === id)
+      await page.locator('.form-page').getByText('返回', { exact: true }).click()
+      await row.waitFor()
+    }
+    await page.mouse.move(1, 1)
+    await bar.waitFor({ state: 'hidden' })
+  }
+}
+
 async function visit(session, theme, before, dir, states) {
   const { page, ctx, go, width } = session
   await ctx.addInitScript(theme => localStorage.setItem('uni-task-theme', theme), theme)
-  await page.clock.setFixedTime(new Date('2026-11-30T02:00:00Z'))
+  await page.clock.install({ time: new Date('2026-11-30T02:00:00Z') })
   await go('projects')
   const root = page.locator((before ? '.container' : '.workspace-list-page') + ':visible')
   const projects = root.filter({ has: page.locator('.archived-link') })
@@ -95,6 +138,7 @@ async function visit(session, theme, before, dir, states) {
   const groupedRow = tasks.getByText('Prepare icon sheet', { exact: true })
   await groupedRow.waitFor()
   await sizes('tasks', tasks)
+  if (!before) await checkHoverActions(session, tasks, theme, dir)
   await tasks.locator('.filter-trigger:visible, .mobile-filter-btn:visible').click()
   const popup = tasks.locator('.filter-popup')
   await popup.waitFor()
@@ -156,7 +200,7 @@ async function main() {
   const out = fs.realpathSync(parent || tmp)
   if (out !== tmp && !out.startsWith(tmp + path.sep)) throw Error('产物目录须位于系统临时目录')
   const dir = fs.mkdtempSync(path.join(out, beforeDist ? 'layout-before-' : 'layout-after-'))
-  const dist = beforeDist ? fs.realpathSync(beforeDist) : build(path.resolve(__dirname, '../..'), dir).dist
+  const dist = beforeDist ? fs.realpathSync(beforeDist) : build(path.resolve(__dirname, '../..'), dir, ['pages/opendb-task/edit']).dist
   const browser = await chromium.launch({ channel: 'chrome', executablePath: process.env.CHROME_PATH,
     args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND'] })
   const report = { dist, chrome: browser.version(), before: !!beforeDist, tolerancePx: 1, cases: {} }
