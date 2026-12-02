@@ -46,6 +46,8 @@ git -C "$BEFORE" -c core.quotepath=false diff --name-only
 
 桌面任务行会实测从已分组和未分组任务移到侧边编辑、删除图标的鼠标路径。在 800px 和 1920px 下还会打开编辑页并返回，核对删除确认框中的任务名并取消。
 
+`subtask-assignee.cjs` 从主任务列表点进详情，对照两处负责人的头像、首字符、姓名及颜色，检查每行的日期边界，并实际更换、清空负责人及修改不同子任务的日期。运行 `NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/subtask-assignee.cjs "$R"` 可生成两套主题在 320、390、768、1440px 下的截图和报告。
+
 ```sh
 # 修前取证，BEFORE_DIST 是 build.cjs 已编译的旧版离线 dist
 NODE_PATH="$R/tools/node_modules" "$HBUILDER_NODE" tests/visual-theme/list-layout.cjs "$R" "$BEFORE_DIST"

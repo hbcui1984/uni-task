@@ -21,14 +21,14 @@ const fileTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg', '.gif': 'image/gif', '.json': 'application/json' }
 
-async function openSession(browser, dist, width, hasTouch = false) {
+async function openSession(browser, dist, width, hasTouch = false, fixtureData) {
   const height = width === 390 ? 844 : 900
   const ctx = await browser.newContext({ viewport: { width, height }, screen: { width, height }, deviceScaleFactor: 1,
     locale: 'zh-CN', timezoneId: 'Asia/Shanghai', colorScheme: 'light', serviceWorkers: 'block', hasTouch })
   const faults = []
   let blockedShadow = 0
   let served = 0
-  await ctx.addInitScript(fixture)
+  await ctx.addInitScript(fixture, fixtureData)
   // 每个 HTTP 请求都从编译目录 fulfill；连本机 TCP 服务也无需启动。
   await ctx.route('**/*', async route => {
     const req = route.request()

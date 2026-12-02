@@ -147,11 +147,11 @@ module.exports = {
 	 *
 	 * 功能说明：
 	 * - 获取项目所有成员（包括普通成员和管理员）
-	 * - 返回成员的基本信息（ID、昵称）
+	 * - 返回成员的基本信息（ID、昵称、头像）
 	 * - 按昵称排序
 	 *
 	 * @param {string} pid - 项目ID
-	 * @returns {Array} 成员列表，包含 _id, nickname
+	 * @returns {Array} 成员列表，包含 _id, nickname, avatar
 	 * @throws {Object} PERMISSION_DENIED - 非项目成员无权访问
 	 */
 	async getMembersList(pid) {
@@ -177,10 +177,16 @@ module.exports = {
 			_id: dbCmd.in([...new Set([...members, ...managers])])
 		}).field({
 			_id: true,
-			nickname: true
+			nickname: true,
+			'avatar_file.url': true,
+			avatar: true
 		}).orderBy('nickname', 'asc').get()
 
-		return users.data
+		return users.data.map(({ _id, nickname, avatar_file, avatar }) => {
+			const fileUrl = typeof avatar_file?.url === 'string' ? avatar_file.url.trim() : ''
+			const legacyUrl = typeof avatar === 'string' ? avatar.trim() : ''
+			return { _id, nickname, avatar: fileUrl || legacyUrl }
+		})
 	},
 
 	/**

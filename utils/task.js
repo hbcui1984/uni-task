@@ -103,6 +103,25 @@ export function isOverdue(deadline) {
 	return target < today
 }
 
+export function getAssigneeId(assignee) {
+	return (Array.isArray(assignee) ? assignee[0]?._id : assignee) || null
+}
+
+export async function getTaskMemberOptions(users) {
+	const fileList = [...new Set(users.map(user => user.avatar).filter(src => src?.startsWith('cloud://')))]
+	const urls = new Map()
+	if (fileList.length) {
+		// 列表里的同一头像只解析一次。云文件暂不可用时仍可用姓名选择成员。
+		const result = await uniCloud.getTempFileURL({ fileList }).catch(() => ({ fileList: [] }))
+		for (const file of result.fileList) urls.set(file.fileID, file.tempFileURL)
+	}
+	return users.map(({ _id, nickname, avatar }) => ({
+		value: _id,
+		text: nickname || '未知用户',
+		avatar: avatar?.startsWith('cloud://') ? urls.get(avatar) || '' : avatar
+	}))
+}
+
 /**
  * 根据名字生成头像背景颜色
  * @param {string} name 名字

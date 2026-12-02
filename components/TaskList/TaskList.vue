@@ -60,13 +60,7 @@
                   </text>
                 </view>
                 <view class="assignee-wrapper">
-                  <view class="assignee" @click.stop="toggleAssigneeDropdown(item._id, item.assignee)">
-                    <image v-if="getAssigneeAvatar(item.assignee)" :src="getAssigneeAvatar(item.assignee)" class="assignee-avatar-small" mode="aspectFill"></image>
-                    <view v-else-if="getAssigneeName(item.assignee) !== '未分配'" class="assignee-avatar-small assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(getAssigneeName(item.assignee)) }">
-                      {{ getAssigneeName(item.assignee).slice(0,1) }}
-                    </view>
-                    <uni-icons v-else type="person" size="14" :color="skin.primary"></uni-icons>
-                  </view>
+                  <TaskAssigneeBadge :assignee="item.assignee" :members="members" @click="toggleAssigneeDropdown(item._id, item.assignee)" />
                 </view>
               </view>
             </template>
@@ -207,13 +201,7 @@
                   </text>
                 </view>
                 <view class="assignee-wrapper">
-                  <view class="assignee" @click.stop="toggleAssigneeDropdown(item._id, item.assignee)">
-                    <image v-if="getAssigneeAvatar(item.assignee)" :src="getAssigneeAvatar(item.assignee)" class="assignee-avatar-small" mode="aspectFill"></image>
-                    <view v-else-if="getAssigneeName(item.assignee) !== '未分配'" class="assignee-avatar-small assignee-avatar-text" :style="{ backgroundColor: getAvatarColor(getAssigneeName(item.assignee)) }">
-                      {{ getAssigneeName(item.assignee).slice(0,1) }}
-                    </view>
-                    <uni-icons v-else type="person" size="14" :color="skin.primary"></uni-icons>
-                  </view>
+                  <TaskAssigneeBadge :assignee="item.assignee" :members="members" @click="toggleAssigneeDropdown(item._id, item.assignee)" />
                 </view>
               </view>
             </template>
@@ -277,13 +265,14 @@
 </template>
 
 <script>
-import { formatDeadline, isOverdue, getPriorityText, getAvatarColor } from '@/utils/task.js'
+import { formatDeadline, isOverdue, getPriorityText, getAssigneeId, getAvatarColor } from '@/utils/task.js'
+import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
 import { BREAKPOINTS } from '@/utils/responsive.js'
 import TaskItem from '@/components/TaskItem/TaskItem.vue'
 
 export default {
   name: 'TaskList',
-  components: { TaskItem },
+  components: { TaskItem, TaskAssigneeBadge },
   props: {
     windowWidth: { type: Number, required: true },
     tasks: {
@@ -411,7 +400,7 @@ export default {
         this.closeAssigneeDropdown()
       } else {
         this.openAssigneeTaskId = taskId
-        this.currentAssigneeId = this.getCurrentAssigneeId(currentAssignee)
+        this.currentAssigneeId = getAssigneeId(currentAssignee)
         this.assigneeSearchKeyword = ''
       }
     },
@@ -426,41 +415,6 @@ export default {
     selectAssignee(taskId, memberId) {
       this.$emit('set-assignee', { taskId, memberId })
       this.closeAssigneeDropdown()
-    },
-    // 获取负责人ID（JQL联表后为数组格式 [{_id, nickname}]）
-    getCurrentAssigneeId(assignee) {
-      if (!assignee) return null
-      if (Array.isArray(assignee) && assignee.length > 0) {
-        return assignee[0]._id
-      }
-      return null
-    },
-    // 获取负责人头像
-    getAssigneeAvatar(assignee) {
-      if (!assignee) return null
-      // 优先从联表数据获取
-      if (Array.isArray(assignee) && assignee.length > 0 && assignee[0].avatar_file?.url) {
-        return assignee[0].avatar_file.url
-      }
-      // 从 members 列表获取
-      const assigneeId = this.getCurrentAssigneeId(assignee)
-      if (!assigneeId) return null
-      const member = this.members.find(m => m.value === assigneeId)
-      return member?.avatar || null
-    },
-    getAssigneeDisplayName(assignee) {
-      if (!assignee) return '未分配'
-
-      if (Array.isArray(assignee) && assignee.length > 0) {
-        const user = assignee[0] || {}
-        return user.realname || user.real_name || user.nickname || user.username || user.mobile || '未知用户'
-      }
-
-      const assigneeId = this.getCurrentAssigneeId(assignee)
-      if (!assigneeId) return '未分配'
-
-      const member = this.members.find(m => m.value === assigneeId)
-      return member?.realName || member?.nickname || member?.username || member?.text || '未知用户'
     },
     getAvatarColor,
     handleDeadlineClick(taskId, currentDeadline, event) {
@@ -556,10 +510,6 @@ export default {
       return formatDeadline(deadline) || '设置截止日期'
     },
     isOverdue,
-    // 获取负责人名称（JQL联表后为数组格式 [{_id, nickname}]）
-    getAssigneeName(assignee) {
-      return this.getAssigneeDisplayName(assignee)
-    },
     getPriorityText,
     editGroup(group) {
       this.$emit('edit-group', group)
@@ -1004,39 +954,6 @@ export default {
 /* 负责人选择器 */
 .assignee-wrapper {
   position: relative;
-}
-
-.assignee {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  background-color: var(--color-bg-active);
-  transition: all 0.25s ease;
-  width: 28px;
-  height: 28px;
-}
-
-.assignee:hover {
-  background-color: var(--color-primary-soft);
-}
-
-.assignee-avatar-small {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  overflow: hidden;
-}
-
-.assignee-avatar-small.assignee-avatar-text {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* 负责人下拉选择框 */

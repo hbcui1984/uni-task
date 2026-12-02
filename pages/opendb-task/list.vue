@@ -246,6 +246,7 @@
 	import errorHandler from '@/utils/errorHandler.js'
 	import performanceUtils from '@/utils/performance.js'
 	import { BREAKPOINTS, getWindowWidth } from '@/utils/responsive.js'
+	import { getTaskMemberOptions } from '@/utils/task.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 
@@ -596,11 +597,7 @@
 			async loadProjectMembers() {
 				try {
 					const res = await projectObj.getMembersList(this.project_id)
-					this.members = res.map(member => ({
-						value: member._id,
-						text: member.nickname,
-						avatar: member.avatar // 添加头像字段
-					}));
+					this.members = await getTaskMemberOptions(res)
 				} catch (e) {
 					errorHandler.handleError(e, { showToast: true })
 				}

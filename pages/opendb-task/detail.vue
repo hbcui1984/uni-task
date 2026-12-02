@@ -341,7 +341,7 @@
 					</view>
 
 					<view class="subtask-list">
-						<view v-for="(item, index) in subTasks" :key="index" class="subtask-item">
+						<view v-for="item in subTasks" :key="item._id" class="subtask-item">
 							<!-- 编辑模式 -->
 							<view v-if="editingSubTaskId === item._id" class="subtask-edit-form">
 								<view class="checkbox-placeholder"></view>
@@ -376,41 +376,36 @@
 
 								<view v-if="!item.status" class="subtask-meta">
 									<!-- 截止日期 -->
-									<view class="subtask-deadline"
+									<picker class="subtask-deadline" mode="date" :value="formatDate(item.deadline)"
 										:class="{'deadline-overdue': item.deadline && new Date(item.deadline) < new Date()}"
-										@click.stop="setCurrentTaskId(item._id)">
-										<picker mode="date" :value="formatDateForPicker(item.deadline)" @change="bindDateChange">
-											<text>{{item.deadline ? formatDate(item.deadline) : '设置日期'}}</text>
-										</picker>
-									</view>
+										@change="setSubTaskDeadline(item._id, $event.detail.value)">
+										<text>{{item.deadline ? formatDate(item.deadline) : '设置日期'}}</text>
+									</picker>
 
 									<!-- 负责人 -->
 									<view class="subtask-assignee-wrapper">
-										<view class="subtask-assignee" @click.stop="toggleSubTaskAssigneeDropdown(item._id, item.assignee[0]?._id)">
-											<text v-if="item.assignee?.length > 0">{{item.assignee[0].nickname}}</text>
-											<uni-icons v-else type="contact" size="16" color="#6c757d"></uni-icons>
-										</view>
+										<TaskAssigneeBadge :assignee="item.assignee" :members="members" @click="toggleSubTaskAssigneeDropdown(item._id)" />
 										<!-- 子任务负责人下拉选择 -->
 										<view v-if="openSubTaskAssigneeId === item._id" class="subtask-assignee-dropdown" @click.stop>
 											<scroll-view scroll-y class="subtask-assignee-dropdown-list">
 												<!-- 无负责人选项 -->
 												<view
 													class="assignee-option"
-													:class="{ 'assignee-option--selected': !item.assignee?.length }"
+													:class="{ 'assignee-option--selected': !getAssigneeId(item.assignee) }"
 													@click.stop="selectSubTaskAssignee(item._id, null)"
 												>
 													<view class="assignee-option-avatar assignee-option-avatar--empty">
 														<uni-icons type="person" size="16" color="#9ca3af"></uni-icons>
 													</view>
 													<text class="assignee-option-name">未分配</text>
-													<uni-icons v-if="!item.assignee?.length" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
+													<uni-icons v-if="!getAssigneeId(item.assignee)" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
 												</view>
 												<!-- 成员列表 -->
 												<view
 													v-for="member in members"
 													:key="member.value"
 													class="assignee-option"
-													:class="{ 'assignee-option--selected': item.assignee?.[0]?._id === member.value }"
+													:class="{ 'assignee-option--selected': getAssigneeId(item.assignee) === member.value }"
 													@click.stop="selectSubTaskAssignee(item._id, member.value)"
 												>
 													<view v-if="member.avatar" class="assignee-option-avatar">
@@ -420,7 +415,7 @@
 														<text>{{member.text.slice(0,1)}}</text>
 													</view>
 													<text class="assignee-option-name">{{member.text}}</text>
-													<uni-icons v-if="item.assignee?.[0]?._id === member.value" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
+													<uni-icons v-if="getAssigneeId(item.assignee) === member.value" type="checkmarkempty" size="14" :color="skin.primary"></uni-icons>
 												</view>
 											</scroll-view>
 										</view>
@@ -710,6 +705,7 @@
 
 <script>
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
+	import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
 	import {
 		enumConverter,
 		priorityOptions
@@ -717,14 +713,15 @@
 	import { formatDate, formatDateTime } from '@/utils/date.js'
 	import { responsiveMixin } from '@/utils/responsive.js'
 	import { getCurrentUserId } from '@/utils/auth.js'
-	import { getAvatarColor } from '@/utils/task.js'
+	import { getAssigneeId, getAvatarColor, getTaskMemberOptions } from '@/utils/task.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 	const taskObj = uniCloud.importObject('task-co')
 
 	export default {
 		components: {
-			CustomNavBar
+			CustomNavBar,
+			TaskAssigneeBadge
 		},
 		mixins: [responsiveMixin],
 		data() {
@@ -879,6 +876,7 @@
 			}
 		},
 		methods: {
+			getAssigneeId,
 			getAvatarColor,
 			// 返回上一页
 			goBack() {
@@ -892,12 +890,7 @@
 
 			handleLoad(data, ended, pagination) {
 				this.detailLoaded = true
-				// 兼容 JQL 联表数组格式和字符串格式
-				this.assignee = data.assignee
-					? (Array.isArray(data.assignee) && data.assignee.length > 0
-						? data.assignee[0]._id
-						: data.assignee)
-					: ''
+				this.assignee = getAssigneeId(data.assignee) || ''
 				this.deadline = data.deadline ? this.formatDate(data.deadline) : '';
 				this.oldDeadline = this.deadline;
 				this.attachments = data.attachments ? data.attachments : [];
@@ -987,10 +980,7 @@
 			async getMembersList() {
 				try {
 					const res = await projectObj.getMembersList(this.projectId)
-					this.members = res.map(item => ({
-						value: item._id,
-						text: item.nickname
-					}));
+					this.members = await getTaskMemberOptions(res)
 				} catch (e) {
 					console.error("getMembersList err", e);
 				}
@@ -1227,7 +1217,7 @@
 			},
 
 			// 切换子任务负责人下拉列表
-			toggleSubTaskAssigneeDropdown(taskId, currentAssigneeId) {
+			toggleSubTaskAssigneeDropdown(taskId) {
 				if (this.openSubTaskAssigneeId === taskId) {
 					this.closeSubTaskAssigneeDropdown()
 				} else {
@@ -1244,27 +1234,19 @@
 
 			// 选择子任务负责人（乐观更新）
 			selectSubTaskAssignee(taskId, memberId) {
-				const index = this.subTasks.findIndex(t => t._id === taskId)
-				if (index === -1) return
-
-				// 保存旧值用于回滚
-				const oldAssignee = this.subTasks[index].assignee ? [...this.subTasks[index].assignee] : []
-
-				// 立即更新 UI 并关闭下拉列表
-				if (memberId) {
-					const member = this.members.find(m => m.value === memberId)
-					this.subTasks[index].assignee = [{ _id: memberId, nickname: member?.text || '未知' }]
-				} else {
-					this.subTasks[index].assignee = []
-				}
 				this.closeSubTaskAssigneeDropdown()
+				const task = this.subTasks.find(t => t._id === taskId)
+				if (!task || getAssigneeId(task.assignee) === memberId) return
+				const oldAssignee = task.assignee
+				task.assignee = memberId ? [{ _id: memberId, nickname: this.getAssigneeInfo(memberId)?.text }] : []
 
 				// 异步更新后端
 				uniCloud.database().collection('opendb-task').doc(taskId).update({
-					assignee: memberId
+					assignee: memberId || ''
 				}).catch(e => {
 					// 更新失败，回滚
-					this.subTasks[index].assignee = oldAssignee
+					if (getAssigneeId(task.assignee) !== memberId) return
+					task.assignee = oldAssignee
 					uni.showToast({ title: '设置失败，已恢复', icon: 'none' })
 				})
 			},
@@ -1389,11 +1371,6 @@
 			},
 
 			formatDate,
-
-			// 将时间戳格式化为 picker 需要的 yyyy-MM-dd 格式
-			formatDateForPicker(timestamp) {
-				return formatDate(timestamp)
-			},
 
 			handleDelete() {
 				uni.showModal({
@@ -1785,15 +1762,6 @@
 				}
 			},
 
-			setCurrentTaskId(taskId) {
-				// 检查任务 ID 是否有效
-				if (!taskId || taskId.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
-				this.currentTaskId = taskId
-			},
-
 			setDeadLine(val) {
 				this.pickerOpen = false
 				if (val !== this.oldDeadline) {
@@ -1820,11 +1788,14 @@
 				})
 			},
 
-			bindDateChange: function(e) {
-				this.currentTaskDeadLine = new Date(e.detail.value).getTime();
-				uniCloud.database().collection('opendb-task').doc(this.currentTaskId).update({
-					'deadline': this.currentTaskDeadLine
-				}).then((e) => {
+			setSubTaskDeadline(taskId, value) {
+				if (!taskId || taskId.startsWith('temp_')) {
+					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
+					return
+				}
+				uniCloud.database().collection('opendb-task').doc(taskId).update({
+					deadline: new Date(value).getTime()
+				}).then(() => {
 					this.loadSubTask();
 				}).catch((e) => {
 					uni.showModal({
@@ -3025,14 +2996,18 @@
 	align-items: flex-start;
 	gap: 12px;
 	flex: 1;
+	min-width: 0;
+	max-width: 100%;
 }
 
 .subtask-checkbox {
+	flex-shrink: 0;
 	margin-top: 2px;
 }
 
 .subtask-content {
 	flex: 1;
+	min-width: 0;
 	cursor: pointer;
 }
 
@@ -3040,6 +3015,7 @@
 	font-size: 14px;
 	color: #2c3e50;
 	line-height: 1.5;
+	overflow-wrap: anywhere;
 }
 
 .subtask-title-clickable:hover {
@@ -3055,11 +3031,18 @@
 .subtask-meta {
 	display: flex;
 	align-items: center;
+	flex-shrink: 0;
 	gap: 12px;
 	overflow: visible;
 }
 
 .subtask-deadline {
+	width: 88px;
+	box-sizing: border-box;
+	flex-shrink: 0;
+	text-align: center;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 	font-size: 12px;
 	color: #6c757d;
 	padding: 4px 8px;
@@ -3075,20 +3058,7 @@
 
 .subtask-assignee-wrapper {
 	position: relative;
-}
-
-.subtask-assignee {
-	font-size: 12px;
-	color: var(--color-primary);
-	padding: 4px 8px;
-	background-color: var(--color-bg-active);
-	border-radius: 4px;
-	cursor: pointer;
-	transition: all 0.2s ease;
-}
-
-.subtask-assignee:hover {
-	background-color: var(--color-primary-soft);
+	flex-shrink: 0;
 }
 
 .subtask-assignee-dropdown {
@@ -3121,6 +3091,8 @@
 
 .subtask-assignee-dropdown .assignee-option-name {
 	font-size: 13px;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .subtask-actions {
@@ -3704,8 +3676,12 @@
 	}
 
 	.subtask-meta {
+		position: relative;
 		margin-left: 32px;
 	}
+
+	.subtask-assignee-wrapper { position: static; }
+	.subtask-assignee-dropdown { left: 0; right: auto; }
 
 	.subtask-actions {
 		opacity: 1;
