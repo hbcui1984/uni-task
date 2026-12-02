@@ -178,7 +178,8 @@ module.exports = {
 		}).field({
 			_id: true,
 			nickname: true,
-			'avatar_file.url': true,
+			// 兼容支付宝云 SDK，使用顶层字段投影。
+			avatar_file: true,
 			avatar: true
 		}).orderBy('nickname', 'asc').get()
 
