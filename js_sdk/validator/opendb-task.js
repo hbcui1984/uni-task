@@ -46,12 +46,4 @@ const enumConverter = {
   }
 }
 
-// 优先级配置（供全局使用）
-const priorityOptions = [
-  { value: 0, text: '较低' },
-  { value: 1, text: '普通' },
-  { value: 2, text: '较高' },
-  { value: 3, text: '最高' }
-]
-
-export { validator, enumConverter, priorityOptions }
+export { validator, enumConverter }

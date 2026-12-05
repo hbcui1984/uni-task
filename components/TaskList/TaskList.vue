@@ -76,7 +76,7 @@
               @click.stop="selectPriority(item._id, opt.value)"
             >
               <view class="priority-option-dot" :style="{ backgroundColor: opt.color }"></view>
-              <text class="priority-option-label">{{ opt.label }}</text>
+              <text class="priority-option-label">{{ opt.text }}</text>
               <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
             </view>
           </view>
@@ -217,7 +217,7 @@
               @click.stop="selectPriority(item._id, opt.value)"
             >
               <view class="priority-option-dot" :style="{ backgroundColor: opt.color }"></view>
-              <text class="priority-option-label">{{ opt.label }}</text>
+              <text class="priority-option-label">{{ opt.text }}</text>
               <uni-icons v-if="currentPriority === opt.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
             </view>
           </view>
@@ -265,7 +265,7 @@
 </template>
 
 <script>
-import { formatDeadline, isOverdue, getPriorityText, getAssigneeId, getAvatarColor } from '@/utils/task.js'
+import { formatDeadline, isOverdue, getPriorityText, getAssigneeId, getAvatarColor, PRIORITY_COLORS, PRIORITY_OPTIONS } from '@/utils/task.js'
 import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
 import { BREAKPOINTS } from '@/utils/responsive.js'
 import TaskItem from '@/components/TaskItem/TaskItem.vue'
@@ -302,12 +302,10 @@ export default {
       // 优先级下拉
       openPriorityTaskId: null,
       currentPriority: 0,
-      priorityOptions: [
-        { value: 0, label: '较低', color: '#6b7280' },
-        { value: 1, label: '普通', color: '#3b82f6' },
-        { value: 2, label: '较高', color: '#d97706' },
-        { value: 3, label: '最高', color: '#dc2626' }
-      ]
+      priorityOptions: PRIORITY_OPTIONS.map(option => ({
+        ...option,
+        color: PRIORITY_COLORS[option.value].color
+      }))
     }
   },
   computed: {

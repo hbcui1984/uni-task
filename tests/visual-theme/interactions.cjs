@@ -110,6 +110,20 @@ async function scenarios(session, shot) {
 
   await go('tasks')
   await page.getByText('Review navigation', { exact: true }).waitFor()
+  const filter = one(wide ? '.filter-trigger' : '.mobile-filter-btn')
+  await filter.click({ position: { x: 5, y: 5 } })
+  const filterPopup = one('.filter-popup')
+  await filterPopup.locator('.uni-select__input-box').nth(1).click()
+  await filterPopup.locator('.uni-select__selector-item').getByText('较低', { exact: true }).click()
+  await filterPopup.locator('.filter-popup__btn--confirm').click()
+  await filterPopup.waitFor({ state: 'hidden' })
+  // 默认夹具只有优先级 1、2、3，选择 0 后应得到空列表。
+  await page.waitForFunction(() => document.querySelector('.task-list-container') && !document.querySelector('.task-item-wrapper'))
+  await filter.click({ position: { x: 5, y: 5 } })
+  await filterPopup.locator('.filter-popup__btn--reset').click()
+  await filterPopup.waitFor({ state: 'hidden' })
+  await page.getByText('Review navigation', { exact: true }).waitFor()
+
   const fab = '.mobile-fab .uni-fab__circle'
   const sheetItem = '.uni-actionsheet__cell'
   async function openFab() {

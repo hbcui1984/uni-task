@@ -26,12 +26,10 @@ export const PRIORITY_MAP = {
 /**
  * 优先级选项（用于下拉框等）
  */
-export const PRIORITY_OPTIONS = [
-	{ value: 0, text: '较低' },
-	{ value: 1, text: '普通' },
-	{ value: 2, text: '较高' },
-	{ value: 3, text: '最高' }
-]
+export const PRIORITY_OPTIONS = Object.entries(PRIORITY_MAP).map(([value, text]) => ({
+	value: Number(value),
+	text
+}))
 
 /**
  * 任务状态映射

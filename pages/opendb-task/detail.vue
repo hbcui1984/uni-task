@@ -182,23 +182,23 @@
 									<view class="priority-selector-wrapper">
 										<view class="priority-selector" @click.stop="togglePriorityDropdown">
 											<view class="priority-badge" :class="'priority-' + (priority)">
-												{{priorityArray[priority]}}
+												{{getPriorityText(priority)}}
 											</view>
 											<uni-icons type="bottom" size="12" color="#9ca3af"></uni-icons>
 										</view>
 										<!-- 优先级下拉选择 -->
 										<view v-if="showPriorityDropdown" class="priority-dropdown" @click.stop>
 											<view
-												v-for="(item, index) in priorityArray"
-												:key="index"
+												v-for="option in priorityOptions"
+												:key="option.value"
 												class="priority-option"
-												:class="{ 'priority-option--selected': priority === index }"
-												@click.stop="selectPriority(index)"
+												:class="{ 'priority-option--selected': priority === option.value }"
+												@click.stop="selectPriority(option.value)"
 											>
-												<view class="priority-badge" :class="'priority-' + index">
-													{{ item }}
+												<view class="priority-badge" :class="'priority-' + option.value">
+													{{ option.text }}
 												</view>
-												<uni-icons v-if="priority === index" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
+												<uni-icons v-if="priority === option.value" type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 											</view>
 										</view>
 									</view>
@@ -706,14 +706,11 @@
 <script>
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
 	import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
-	import {
-		enumConverter,
-		priorityOptions
-	} from '@/js_sdk/validator/opendb-task.js';
+	import { enumConverter } from '@/js_sdk/validator/opendb-task.js'
 	import { formatDate, formatDateTime } from '@/utils/date.js'
 	import { responsiveMixin } from '@/utils/responsive.js'
 	import { getCurrentUserId } from '@/utils/auth.js'
-	import { getAssigneeId, getAvatarColor, getTaskMemberOptions } from '@/utils/task.js'
+	import { getAssigneeId, getAvatarColor, getTaskMemberOptions, getPriorityText, PRIORITY_OPTIONS } from '@/utils/task.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 	const taskObj = uniCloud.importObject('task-co')
@@ -730,7 +727,7 @@
 				taskId: '',
 				projectId: '',
 				detailLoaded: false,
-				priorityArray: priorityOptions.map(p => p.text),
+				priorityOptions: PRIORITY_OPTIONS,
 				loadMore: {
 					contentdown: '',
 					contentrefresh: '',
@@ -878,6 +875,7 @@
 		methods: {
 			getAssigneeId,
 			getAvatarColor,
+			getPriorityText,
 			// 返回上一页
 			goBack() {
 				const pages = getCurrentPages()

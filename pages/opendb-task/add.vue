@@ -165,6 +165,7 @@ import {
 	validator
 } from '../../js_sdk/validator/opendb-task.js';
 import { responsiveMixin } from '@/utils/responsive.js'
+import { PRIORITY_OPTIONS } from '@/utils/task.js'
 
 const db = uniCloud.database();
 const dbCollectionName = 'opendb-task';
@@ -211,13 +212,7 @@ export default {
 				"deadline": "",
 				"attachments": []
 			},
-			priorityArray: ['较低', '普通', '较高', '最高'],
-			priorityOptions: [
-				{ value: 0, text: '较低' },
-				{ value: 1, text: '普通' },
-				{ value: 2, text: '较高' },
-				{ value: 3, text: '最高' }
-			],
+			priorityOptions: PRIORITY_OPTIONS,
 			date: '',
 			startDate: getDate('start'),
 			endDate: getDate('end'),

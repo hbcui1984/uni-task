@@ -110,7 +110,7 @@
 </template>
 
 <script>
-import { getAvatarColor } from '@/utils/task.js'
+import { getAvatarColor, PRIORITY_OPTIONS } from '@/utils/task.js'
 
 export default {
 	name: 'TaskQuickEdit',
@@ -120,12 +120,7 @@ export default {
 			currentProjectId: '',
 			// 优先级
 			currentPriority: 1,
-			priorityList: [
-				{ value: 0, text: '较低' },
-				{ value: 1, text: '普通' },
-				{ value: 2, text: '较高' },
-				{ value: 3, text: '最高' }
-			],
+			priorityList: PRIORITY_OPTIONS,
 			// 截止日期
 			selectedDate: '',
 			// 负责人

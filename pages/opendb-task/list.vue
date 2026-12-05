@@ -246,7 +246,7 @@
 	import errorHandler from '@/utils/errorHandler.js'
 	import performanceUtils from '@/utils/performance.js'
 	import { BREAKPOINTS, getWindowWidth } from '@/utils/responsive.js'
-	import { getTaskMemberOptions } from '@/utils/task.js'
+	import { getTaskMemberOptions, PRIORITY_MAP, PRIORITY_OPTIONS } from '@/utils/task.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 
@@ -287,13 +287,7 @@
 				// 筛选相关
 				filterAssignee: '',
 				filterPriority: '',
-				priorityOptions: [
-					{ value: '', text: '全部' },
-					{ value: 0, text: '较低' },
-					{ value: 1, text: '普通' },
-					{ value: 2, text: '较高' },
-					{ value: 3, text: '最高' }
-				]
+				priorityOptions: [{ value: '', text: '全部' }, ...PRIORITY_OPTIONS]
 			}
 		},
 		computed: {
@@ -1097,7 +1091,7 @@
 				// 乐观更新 UI
 				this.taskList[taskIndex].priority = priority
 
-				const priorityText = { 0: '较低', 1: '普通', 2: '较高', 3: '最高' }[priority] || '未知'
+				const priorityText = PRIORITY_MAP[priority] || '未知'
 				uni.showToast({
 					title: `优先级: ${priorityText}`,
 					icon: 'success'
