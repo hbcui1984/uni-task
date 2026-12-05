@@ -19,7 +19,12 @@ module.exports = function installFixture(seed) {
     or: parts => predicate(row => parts.some(part => matches(row, part))) }
   function matches(row, condition) {
     if (condition.test) return condition.test(row)
-    return Object.entries(condition).every(([key, value]) => value?.test ? value.test(row[key]) : row[key] === value)
+    return Object.entries(condition).every(([key, value]) => {
+      const actual = row[key]
+      if (value?.test) return value.test(actual)
+      if (Array.isArray(actual) && typeof value === 'string') return actual.includes(value)
+      return actual === value
+    })
   }
   function collection(name, users) {
     if (seed && users) return { async get() {
@@ -80,6 +85,17 @@ module.exports = function installFixture(seed) {
     mixinDatacom: { props: { collection: { type: String, default: '' } } },
     getCurrentUserInfo: () => ({ uid: null, tokenExpired: 0 }),
     importObject(name) {
+      if (name === 'task-logs-co' && seed?.logPages) return {
+        async getAllLogs({ page, project_id }) {
+          const reply = seed.logPages[calls.length]
+          calls.push({ page, projectId: project_id || '' })
+          if (!reply || reply.reject) throw Error('模拟动态请求失败')
+          if (reply.hold) {
+            await new Promise(resolve => { globalThis.__visualReleaseLogs = resolve })
+          }
+          return reply.response
+        }
+      }
       if (name === 'uni-id-co') return {
         getAccountInfo: async () => ({ isPasswordSet: false }),
         async loginBySms() {

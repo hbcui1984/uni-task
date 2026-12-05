@@ -35,22 +35,12 @@
 
 		<!-- 动态列表 -->
 		<uni-list class="logs-list">
-			<!-- 加载中 -->
-			<template v-if="loading && page === 1">
+			<template v-if="logs.length === 0">
 				<uni-list-item>
 					<template v-slot:body>
-						<view class="loading">加载中...</view>
-					</template>
-				</uni-list-item>
-			</template>
-
-			<!-- 暂无数据 -->
-			<template v-else-if="logs.length === 0">
-				<uni-list-item>
-					<template v-slot:body>
-						<view class="empty">
-							<text v-if="!hasProjects">您还没有参与任何项目，无法查看动态</text>
-							<text v-else>暂无动态</text>
+						<view :class="loading ? 'loading' : 'empty'">
+							<button v-if="loadFailed" class="logs-retry" @click="loadMore">{{ retryText }}</button>
+							<text v-else>{{ emptyText }}</text>
 						</view>
 					</template>
 				</uni-list-item>
@@ -90,11 +80,12 @@
 
 		<!-- 加载更多（首次加载时不显示） -->
 		<view class="load-more-wrapper" v-if="logs.length > 0" @click="loadMore">
-			<uni-load-more :color="skin.primary" :status="loadMoreStatus" :content-text="contentText" />
+			<button v-if="loadFailed" class="logs-retry" @click.stop="loadMore">{{ retryText }}</button>
+			<uni-load-more v-else :color="skin.primary" :status="loadMoreStatus" :content-text="contentText" />
 		</view>
 
 		<!-- 筛选底部面板（项目/成员共用） -->
-		<uni-popup ref="filter-picker" type="bottom" background-color="#fff">
+		<uni-popup ref="filter-picker" class="activity-filter-popup" type="bottom" background-color="#fff">
 			<view class="picker-panel">
 				<view class="picker-header">
 					<text class="picker-title">{{ pickerType === 'project' ? '筛选项目' : '筛选成员' }}</text>
@@ -142,7 +133,9 @@
 
 				// 加载状态
 				loading: false,
-				loadMoreStatus: 'more',
+				loadFailed: false,
+				logRequestId: 0,
+				retryText: '加载失败，点击重试',
 				contentText: {
 					contentdown: '上拉加载更多',
 					contentrefresh: '加载中...',
@@ -152,7 +145,7 @@
 				// 数据列表
 				logs: [],
 				total: 0,
-				page: 1,
+				page: 0,
 				pageSize: 20,
 
 				// 是否有项目权限
@@ -166,6 +159,14 @@
 			}
 		},
 		computed: {
+			emptyText() {
+				if (this.loading) return this.contentText.contentrefresh
+				return this.hasProjects ? '暂无动态' : '您还没有参与任何项目，无法查看动态'
+			},
+			loadMoreStatus() {
+				if (this.loading) return 'loading'
+				return this.logs.length < this.total ? 'more' : 'noMore'
+			},
 			selectedProjectLabel() {
 				if (!this.selectedProjectId) return '全部项目'
 				const option = this.projectOptions.find(p => p.value === this.selectedProjectId)
@@ -213,28 +214,37 @@
 			uni.$emit('routeChange')
 		},
 		onReachBottom() {
-			this.loadMore()
+			if (this.page > 0 && !this.loadFailed) this.loadMore()
+		},
+		onPullDownRefresh() {
+			this.loadLogs(true)
+		},
+		onUnload() {
+			this.logRequestId++
 		},
 		methods: {
 			// 初始化
 			async init() {
+				this.loadLogs(true)
 				await this.getProjects()
 				await this.loadMembers()
-				await this.loadLogs(true)
 			},
 
 			// 加载动态列表
 			async loadLogs(clear = false) {
-				if (this.loading) return
+				if (!clear && (this.loading || (this.page > 0 && this.logs.length >= this.total))) return
 
-				// 如果是清空重新加载，重置页码
+				// 刷新或筛选时用新请求替代进行中的查询。
+				const requestId = ++this.logRequestId
 				if (clear) {
-					this.page = 1
+					this.page = 0
 					this.logs = []
+					this.total = 0
 				}
+				const nextPage = this.page + 1
 
 				this.loading = true
-				this.loadMoreStatus = 'loading'
+				this.loadFailed = false
 
 				try {
 					const taskLogsCo = uniCloud.importObject('task-logs-co', {
@@ -243,43 +253,27 @@
 					const res = await taskLogsCo.getAllLogs({
 						project_id: this.selectedProjectId || undefined,
 						user_id: this.selectedMemberId || undefined,
-						page: this.page,
+						page: nextPage,
 						page_size: this.pageSize
 					})
 
-					if (res.code === 0) {
-						const { list, total, has_projects } = res.data
+					if (requestId !== this.logRequestId) return
+					if (res.code !== 0) throw new Error(res.message || '加载失败')
 
-						if (clear) {
-							this.logs = list
-						} else {
-							this.logs = [...this.logs, ...list]
-						}
-
-						this.total = total
-						this.hasProjects = has_projects
-
-						// 更新加载更多状态
-						if (this.logs.length >= total) {
-							this.loadMoreStatus = 'noMore'
-						} else {
-							this.loadMoreStatus = 'more'
-						}
-					} else {
-						uni.showToast({
-							title: res.message || '加载失败',
-							icon: 'none'
-						})
-					}
+					const { list, total, has_projects } = res.data
+					this.logs = nextPage === 1 ? list : [...this.logs, ...list]
+					this.total = total
+					this.hasProjects = has_projects
+					this.page = nextPage
 				} catch (e) {
-					console.error('加载动态失败:', e)
-					uni.showToast({
-						title: '加载动态失败',
-						icon: 'none'
-					})
+					if (requestId !== this.logRequestId) return
+					this.loadFailed = true
+					console.warn('加载动态失败', e)
 				} finally {
-					this.loading = false
-					uni.stopPullDownRefresh()
+					if (requestId === this.logRequestId) {
+						this.loading = false
+						uni.stopPullDownRefresh()
+					}
 				}
 			},
 
@@ -417,17 +411,9 @@
 				this.loadLogs(true)
 			},
 
-			// 下拉刷新
-			onPullDownRefresh() {
-				this.loadLogs(true)
-			},
-
 			// 上拉加载更多
 			loadMore() {
-				if (this.loadMoreStatus !== 'noMore' && !this.loading) {
-					this.page++
-					this.loadLogs(false)
-				}
+				this.loadLogs()
 			},
 
 			// 格式化日期
@@ -476,6 +462,23 @@
 </script>
 
 <style lang="scss">
+	/* #ifdef H5 */
+	.task-logs .uni-popup.activity-filter-popup {
+		z-index: 1000;
+	}
+	/* #endif */
+
+	.task-logs .logs-retry {
+		padding: 0 12px;
+		font-size: 14px;
+		color: var(--color-primary-dark);
+		background-color: transparent;
+	}
+
+	.task-logs .logs-retry::after {
+		border: 0;
+	}
+
 	.task-logs-page {
 		background: linear-gradient(to bottom, var(--color-primary-faint), #f7f8fa);
 		min-height: 100vh;
