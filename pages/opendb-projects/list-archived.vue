@@ -56,14 +56,21 @@
 			return {}
 		},
 		onLoad() {
+			uni.$on('refresh-projects', this.reloadProjects)
 			uni.setNavigationBarTitle({
 				title: '已归档项目'
 			})
 		},
+		onUnload() {
+			uni.$off('refresh-projects', this.reloadProjects)
+		},
 		onReady() {
-			this.$refs.udb.loadData()
+			this.reloadProjects()
 		},
 		methods: {
+			reloadProjects() {
+				this.$refs.udb?.loadData({ clear: true })
+			},
 			handleItemClick(id, name) {
 				uni.navigateTo({
 					url: '/pages/opendb-task/list?id=' + id + "&name=" + name

@@ -15,9 +15,6 @@
 			<uni-forms-item name="name" label="项目名称">
 				<uni-easyinput :primary-color="skin.primary" v-model="formData.name" />
 			</uni-forms-item>
-<!-- 			<uni-forms-item name="members" label="项目成员">
-				<uni-data-checkbox :multiple="true" v-model="formData.members" />
-			</uni-forms-item> -->
 			<view class="uni-button-group">
 				<button type="primary" class="uni-button" @click="submit">提交</button>
 			</view>
@@ -32,31 +29,12 @@
 	} from '../../js_sdk/validator/opendb-projects.js';
 	import { responsiveMixin } from '@/utils/responsive.js'
 
-	const db = uniCloud.database();
-	const dbCollectionName = 'opendb-projects';
-
-	function getValidator(fields) {
-		let result = {}
-		for (let key in validator) {
-			if (fields.indexOf(key) > -1) {
-				result[key] = validator[key]
-			}
-		}
-		return result
-	}
-
 	export default {
 		mixins: [responsiveMixin],
 		data() {
 			return {
-				formData: {
-					"name": "",
-					"members": []
-				},
-				formOptions: {},
-				rules: {
-					...getValidator(["name", "members"])
-				}
+				formData: { name: '' },
+				rules: { name: validator.name }
 			}
 		},
 		onReady() {
@@ -77,23 +55,25 @@
 				})
 			},
 
-			submitForm(value) {
-				// 使用 clientDB 提交数据
-				db.action('add-project').collection(dbCollectionName).add(value).then((res) => {
+			async submitForm(value) {
+				try {
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const res = await projectCo.createProject({ name: value.name })
+					if (res.errCode) throw new Error(res.errMsg || '新增失败')
 					uni.showToast({
 						icon: 'none',
 						title: '新增成功'
 					})
 					this.getOpenerEventChannel().emit('refreshData')
 					setTimeout(() => uni.navigateBack(), 500)
-				}).catch((err) => {
+				} catch (err) {
 					uni.showModal({
-						content: err.message || '请求服务失败',
+						content: err.errMsg || err.message || '请求服务失败',
 						showCancel: false
 					})
-				}).finally(() => {
+				} finally {
 					uni.hideLoading()
-				})
+				}
 			}
 		}
 	}

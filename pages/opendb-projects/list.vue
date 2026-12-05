@@ -60,14 +60,15 @@
 			})
 		},
 		onLoad() {
-			uni.$on('refresh-projects', () => {
-				this.$refs.udb && this.$refs.udb.loadData()
-			})
+			uni.$on('refresh-projects', this.reloadProjects)
 		},
 		onUnload() {
-			uni.$off('refresh-projects')
+			uni.$off('refresh-projects', this.reloadProjects)
 		},
 		methods: {
+			reloadProjects() {
+				this.$refs.udb?.loadData({ clear: true })
+			},
 			handleItemClick(id, name) {
 				uni.navigateTo({
 					url: '/pages/opendb-task/list?id=' + id + "&name=" + name
@@ -79,11 +80,7 @@
 					url: './add',
 					events: {
 						// 监听新增数据成功后, 刷新当前页面数据
-						refreshData: () => {
-							this.$refs.udb.loadData({
-								clear: true
-							})
-						}
+						refreshData: this.reloadProjects
 					}
 				})
 			},

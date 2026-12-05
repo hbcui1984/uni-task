@@ -72,6 +72,7 @@
 				<view class="member-action">
 					<switch
 						:checked="item.join_project"
+						:disabled="item.role_in_project === '管理员' || changingMembers[item._id]"
 						@change="switchChange($event, item._id)"
 						:color="skin.primary"
 						class="member-switch"
@@ -100,7 +101,7 @@
 		data() {
 			return {
 				users: [],
-				members: [],
+				changingMembers: {},
 				project_id: '',
 				projectName: '',
 				searchKeyword: '',
@@ -127,8 +128,7 @@
 			inviteLink() {
 				if (!this.inviteCode) return ''
 				// #ifdef H5
-				const baseUrl = window.location.origin + window.location.pathname
-				return `${baseUrl}#/pages/opendb-projects/join?code=${this.inviteCode}`
+				return `${window.location.origin}/pages/opendb-projects/join?code=${this.inviteCode}`
 				// #endif
 				// #ifndef H5
 				return `邀请码：${this.inviteCode}`
@@ -153,7 +153,6 @@
 						throw new Error(result.errMsg || '加载失败')
 					}
 					this.users = result.userList || []
-					this.members = result.members || []
 				} catch (e) {
 					console.error("加载数据失败:", e)
 					uni.showToast({
@@ -166,59 +165,37 @@
 			},
 
 			// 开关切换
-			switchChange(e, uid) {
+			async switchChange(e, uid) {
 				const isChecked = e.detail.value
-
-				// 更新 users 数组中对应用户的状态
 				const user = this.users.find(u => u._id === uid)
-				if (user) {
-					user.join_project = isChecked
-					// 如果是添加成员，设置角色为成员；如果是移除，清空角色（除非是管理员）
-					if (isChecked) {
-						if (!user.role_in_project) {
-							user.role_in_project = '成员'
-						}
-					} else {
-						// 管理员不能通过开关移除
-						if (user.role_in_project !== '管理员') {
-							user.role_in_project = null
-						}
-					}
-				}
+				if (!user || user.role_in_project === '管理员' || this.changingMembers[uid]) return
 
-				if (isChecked) {
-					// 添加成员
-					if (!this.members.includes(uid)) {
-						this.members.push(uid)
-					}
-				} else {
-					// 移除成员
-					const index = this.members.indexOf(uid)
-					if (index > -1) {
-						this.members.splice(index, 1)
-					}
-				}
-
-				// 更新数据库
-				uniCloud.database().collection('opendb-projects').doc(this.project_id).update({
-					members: this.members
-				}).then(() => {
+				const { join_project, role_in_project } = user
+				this.changingMembers[uid] = true
+				user.join_project = isChecked
+				user.role_in_project = isChecked ? '成员' : null
+				try {
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const result = isChecked
+						? await projectCo.addMember(this.project_id, uid)
+						: await projectCo.removeMember(this.project_id, uid)
+					if (result.errCode) throw new Error(result.errMsg || '操作失败')
 					uni.showToast({
 						title: isChecked ? '已添加成员' : '已移除成员',
 						icon: 'success',
 						duration: 1500
 					})
-					// 通知父页面刷新数据
 					this.getOpenerEventChannel().emit('refreshData')
-				}).catch(err => {
-					console.error("更新失败:", err)
+				} catch (err) {
+					user.join_project = join_project
+					user.role_in_project = role_in_project
 					uni.showToast({
-						title: '操作失败',
+						title: err.errMsg || err.message || '操作失败',
 						icon: 'none'
 					})
-					// 回滚操作
-					this.loadData()
-				})
+				} finally {
+					delete this.changingMembers[uid]
+				}
 			},
 
 			// 获取头像文字
@@ -249,58 +226,32 @@
 			},
 
 			// 预留：后续若开放自助加入项目，可继续复用现有邀请码读取逻辑。
-			loadInviteCode() {
-				uniCloud.database().collection('opendb-projects')
-					.doc(this.project_id)
-					.field('invite_code,invite_code_expires')
-					.get()
-					.then(res => {
-						if (res.result.data && res.result.data.length > 0) {
-							const project = res.result.data[0]
-							const now = Date.now()
-							// 检查邀请码是否过期
-							if (project.invite_code && project.invite_code_expires && project.invite_code_expires > now) {
-								this.inviteCode = project.invite_code
-								this.inviteCodeExpires = project.invite_code_expires
-							} else {
-								this.inviteCode = ''
-								this.inviteCodeExpires = null
-							}
-						}
-					})
-					.catch(err => {
-						console.error('加载邀请码失败:', err)
-					})
+			async loadInviteCode() {
+				try {
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const result = await projectCo.getInviteCode(this.project_id)
+					if (result.errCode) throw new Error(result.errMsg || '加载邀请码失败')
+					this.inviteCode = result.data.code
+					this.inviteCodeExpires = result.data.expiresAt
+				} catch (err) {
+					this.inviteCode = ''
+					this.inviteCodeExpires = null
+					uni.showToast({ title: err.errMsg || err.message || '加载邀请码失败', icon: 'none' })
+				}
 			},
 
 			// 预留：后续若开放自助加入项目，可继续复用现有邀请码生成逻辑。
-			generateInviteCode() {
-				// 生成6位随机邀请码
-				const code = Math.random().toString(36).substring(2, 8).toUpperCase()
-				// 有效期48小时
-				const expires = Date.now() + 48 * 60 * 60 * 1000
-
-				uniCloud.database().collection('opendb-projects')
-					.doc(this.project_id)
-					.update({
-						invite_code: code,
-						invite_code_expires: expires
-					})
-					.then(() => {
-						this.inviteCode = code
-						this.inviteCodeExpires = expires
-						uni.showToast({
-							title: '邀请码生成成功',
-							icon: 'success'
-						})
-					})
-					.catch(err => {
-						console.error('生成邀请码失败:', err)
-						uni.showToast({
-							title: '生成失败',
-							icon: 'none'
-						})
-					})
+			async generateInviteCode() {
+				try {
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const result = await projectCo.regenerateInviteCode(this.project_id)
+					if (result.errCode) throw new Error(result.errMsg || '生成失败')
+					this.inviteCode = result.data.code
+					this.inviteCodeExpires = result.data.expiresAt
+					uni.showToast({ title: '邀请码生成成功', icon: 'success' })
+				} catch (err) {
+					uni.showToast({ title: err.errMsg || err.message || '生成失败', icon: 'none' })
+				}
 			},
 
 			// 预留：邀请码复制逻辑，当前未开放入口。

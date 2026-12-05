@@ -80,8 +80,8 @@
 		},
 		onLoad(options) {
 			// 从URL参数获取邀请码
-			if (options.code) {
-				this.inviteCode = options.code.toUpperCase()
+			if (typeof options.code === 'string' && options.code) {
+				this.inviteCode = options.code.replace(/\s+/g, '').toUpperCase()
 				this.checkInviteCode()
 			}
 		},
@@ -102,7 +102,9 @@
 
 			// 验证邀请码
 			async checkInviteCode() {
-				if (!this.inviteCode || this.inviteCode.length !== 6) {
+				if (this.checking) return
+				const code = this.inviteCode
+				if (!/^[A-Z0-9]{6}$/.test(code)) {
 					return uni.showToast({
 						title: '请输入6位邀请码',
 						icon: 'none'
@@ -112,51 +114,22 @@
 				this.checking = true
 
 				try {
-					const db = uniCloud.database()
-					const now = Date.now()
-
-					// 查询邀请码对应的项目
-					const res = await db.collection('opendb-projects')
-						.where({
-							invite_code: this.inviteCode,
-							invite_code_expires: db.command.gt(now)
-						})
-						.field('_id,name,description,members,managers')
-						.get()
-
-					if (res.result.data && res.result.data.length > 0) {
-						const project = res.result.data[0]
-						this.projectInfo = project
-
-						// 检查用户是否已经是成员
-						const currentUser = uniCloud.getCurrentUserInfo()
-						const uid = currentUser.uid
-
-						if (project.managers && project.managers.includes(uid)) {
-							this.alreadyMember = true
-							uni.showToast({
-								title: '您是该项目管理员',
-								icon: 'none'
-							})
-						} else if (project.members && project.members.includes(uid)) {
-							this.alreadyMember = true
-							uni.showToast({
-								title: '您已是该项目成员',
-								icon: 'none'
-							})
-						}
-					} else {
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const result = await projectCo.getInviteProject(code)
+					if (this.inviteCode !== code) return
+					if (result.errCode) throw result
+					this.projectInfo = result.data
+					this.alreadyMember = Boolean(result.data.role)
+					if (this.alreadyMember) {
 						uni.showToast({
-							title: '邀请码无效或已过期',
+							title: result.data.role === 'manager' ? '您是该项目管理员' : '您已是该项目成员',
 							icon: 'none'
 						})
 					}
 				} catch (err) {
-					console.error('验证邀请码失败:', err)
-					uni.showToast({
-						title: '验证失败，请重试',
-						icon: 'none'
-					})
+					if (this.inviteCode === code) {
+						uni.showToast({ title: err.errMsg || '验证失败，请重试', icon: 'none' })
+					}
 				} finally {
 					this.checking = false
 				}
@@ -164,21 +137,16 @@
 
 			// 加入项目
 			async joinProject() {
-				if (!this.projectInfo) return
+				if (!this.projectInfo || this.joining || this.alreadyMember) return
 
 				this.joining = true
 
 				try {
-					const db = uniCloud.database()
-					const currentUser = uniCloud.getCurrentUserInfo()
-					const uid = currentUser.uid
-
-					// 将当前用户添加到项目成员列表
-					await db.collection('opendb-projects')
-						.doc(this.projectInfo._id)
-						.update({
-							members: db.command.addToSet(uid)
-						})
+					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const result = await projectCo.joinByInviteCode(this.inviteCode, this.projectInfo._id)
+					if (result.errCode) throw result
+					const { _id, name } = result.data
+					uni.$emit('refresh-projects')
 
 					uni.showToast({
 						title: '加入项目成功',
@@ -188,16 +156,16 @@
 					// 延迟跳转到项目任务列表
 					setTimeout(() => {
 						uni.redirectTo({
-							url: `/pages/opendb-task/list?id=${this.projectInfo._id}&name=${encodeURIComponent(this.projectInfo.name)}`
+							url: `/pages/opendb-task/list?id=${encodeURIComponent(_id)}&name=${encodeURIComponent(name)}`,
+							complete: () => { this.joining = false }
 						})
 					}, 1500)
 				} catch (err) {
-					console.error('加入项目失败:', err)
+					if (err.errCode === 'INVITE_INVALID') this.projectInfo = null
 					uni.showToast({
-						title: '加入失败，请重试',
+						title: err.errMsg || '加入失败，请重试',
 						icon: 'none'
 					})
-				} finally {
 					this.joining = false
 				}
 			}

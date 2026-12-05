@@ -302,7 +302,8 @@
 					mask: true
 				})
 				try {
-					const res = await db.collection(dbCollectionName).doc(id).get()
+					const res = await db.collection(dbCollectionName).doc(id)
+						.field('name,description,cover,archived,archived_date,members,managers').get()
 					const data = res.result.data[0]
 					if (data) {
 						this.formData = data
@@ -315,6 +316,8 @@
 							this.loadMemberList(),
 							this.loadProjectStats()
 						])
+					} else {
+						throw new Error('项目不存在或您无权查看')
 					}
 				} catch (err) {
 					uni.showModal({
@@ -418,6 +421,14 @@
 				this.isManager = isProjectManager(this.formData.managers)
 			},
 
+			async saveCover(cover) {
+				const projectCo = uniCloud.importObject('project-co', { customUI: true })
+				const result = await projectCo.updateProject(this.formDataId, { cover })
+				if (result.errCode) throw new Error(result.errMsg || '保存封面失败')
+				this.formData.cover = cover
+				this.getOpenerEventChannel().emit('refreshData')
+			},
+
 			/**
 			 * 上传封面
 			 */
@@ -451,7 +462,8 @@
 
 								// 上传到云存储
 								uni.showLoading({
-									title: '上传中...'
+									title: '上传中...',
+									mask: true
 								})
 
 								uniCloud.uploadFile({
@@ -463,34 +475,28 @@
 											name: uploadRes.fileID.split('/').pop(),
 											size: info.size
 										}
-										this.formData.cover = coverData
-
-										// 立即保存到数据库
 										try {
-											await db.collection(dbCollectionName).doc(this.formDataId).update({
-												cover: coverData
-											})
+											await this.saveCover(coverData)
+											uni.hideLoading()
 											uni.showToast({
 												title: '上传成功',
 												icon: 'success'
 											})
 										} catch (err) {
-											console.error('保存封面失败:', err)
+											uni.hideLoading()
 											uni.showToast({
-												title: '保存失败',
+												title: err.errMsg || err.message || '保存封面失败',
 												icon: 'none'
 											})
 										}
 									},
 									fail: (err) => {
-										console.error('上传失败:', err)
+										uni.hideLoading()
+											console.error('上传失败:', err)
 										uni.showToast({
 											title: '上传失败',
 											icon: 'none'
 										})
-									},
-									complete: () => {
-										uni.hideLoading()
 									}
 								})
 							}
@@ -515,34 +521,20 @@
 					title: '确认删除',
 					content: '确定要删除项目封面吗？',
 					success: async (res) => {
-						if (res.confirm) {
-							// 删除云存储文件
-							if (this.formData.cover && this.formData.cover.url) {
-								uniCloud.deleteFile({
-									fileList: [this.formData.cover.url]
-								}).then(() => {
-								}).catch(err => {
-									console.error('删除云存储文件失败:', err)
-								})
-							}
-
-							this.formData.cover = null
-
-							// 立即保存到数据库
+						if (!res.confirm) return
+						const fileID = this.formData.cover?.url
+						try {
+							await this.saveCover(null)
+						} catch (err) {
+							uni.showToast({ title: err.errMsg || err.message || '删除失败', icon: 'none' })
+							return
+						}
+						uni.showToast({ title: '已删除封面', icon: 'success' })
+						if (fileID) {
 							try {
-								await db.collection(dbCollectionName).doc(this.formDataId).update({
-									cover: null
-								})
-								uni.showToast({
-									title: '已删除封面',
-									icon: 'success'
-								})
+								await uniCloud.deleteFile({ fileList: [fileID] })
 							} catch (err) {
-								console.error('保存失败:', err)
-								uni.showToast({
-									title: '删除失败',
-									icon: 'none'
-								})
+								console.error('删除云存储文件失败:', err)
 							}
 						}
 					}
@@ -567,13 +559,19 @@
 				uni.showModal({
 					title: isArchiving ? '确认归档' : '取消归档',
 					content: message,
-					success: (res) => {
-						if (res.confirm) {
-							this.formData.archived = isArchiving
-							this.formData.archived_date = isArchiving ? Date.now() : null
-
-							// 立即保存
-							this.submitForm(this.formData)
+					success: async (res) => {
+						if (!res.confirm) return
+						try {
+							const projectCo = uniCloud.importObject('project-co', { customUI: true })
+							const result = await projectCo.toggleArchive(this.formDataId, isArchiving)
+							if (result.errCode) throw new Error(result.errMsg || '项目归档操作失败')
+							this.formData.archived = result.data.archived
+							uni.showToast({ title: result.errMsg, icon: 'none' })
+							uni.$emit('refresh-projects')
+							this.getOpenerEventChannel().emit('refreshData')
+							setTimeout(() => uni.navigateBack(), 500)
+						} catch (err) {
+							uni.showToast({ title: err.errMsg || err.message || '项目归档操作失败', icon: 'none' })
 						}
 					}
 				})

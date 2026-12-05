@@ -1,0 +1,25 @@
+{
+	"bsonType": "object",
+	"required": ["window_end", "attempts"],
+	"permission": {
+		"read": false,
+		"count": false,
+		"create": false,
+		"update": false,
+		"delete": false
+	},
+	"properties": {
+		"_id": {
+			"bsonType": "string",
+			"description": "请求用户的 uid"
+		},
+		"window_end": {
+			"bsonType": "number",
+			"description": "限流窗口结束时间（Unix 毫秒）"
+		},
+		"attempts": {
+			"bsonType": "number",
+			"description": "当前窗口内的尝试次数"
+		}
+	}
+}

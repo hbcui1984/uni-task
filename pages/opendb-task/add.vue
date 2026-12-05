@@ -280,6 +280,7 @@ export default {
 					// 加载项目成员
 					db.collection('opendb-projects')
 						.doc(projectId)
+						.field('members,managers')
 						.get()
 				])
 
