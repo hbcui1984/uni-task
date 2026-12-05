@@ -32,7 +32,7 @@
           />
 
           <!-- PC端：原有布局 -->
-          <uni-list-item v-else :clickable="true" :custom-style="{ backgroundColor: 'transparent' }">
+          <uni-list-item v-else :clickable="true" :custom-style="{ padding: '', backgroundColor: 'transparent' }">
             <template v-slot:header>
               <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>
@@ -173,7 +173,7 @@
           />
 
           <!-- PC端：原有布局 -->
-          <uni-list-item v-else :clickable="true" :custom-style="{ backgroundColor: 'transparent' }">
+          <uni-list-item v-else :clickable="true" :custom-style="{ padding: '', backgroundColor: 'transparent' }">
             <template v-slot:header>
               <checkbox @click.stop="finishTask(item._id)" :color="skin.primary" />
             </template>

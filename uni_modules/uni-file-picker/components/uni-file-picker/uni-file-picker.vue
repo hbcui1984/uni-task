@@ -372,6 +372,7 @@
 						this.setSuccessAndError(result.tempFiles)
 					})
 					.catch(err => {
+						if (err && err.errMsg === 'chooseAndUploadFile:fail cancel') return
 						console.log('选择失败', err)
 					})
 			},
