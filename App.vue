@@ -11,18 +11,11 @@
 	} from './store/constants.js'
 	import uploadFileForExtStorage from "@/js_sdk/ext-storage/uploadFileForExtStorage.js"
 	export default {
-		created() {
-			this.clear = undefined
-		},
 		methods: {
 			...mapMutations('app', ['SET_THEME']),
 			...mapActions({
 				init: 'app/init'
-			}),
-			clearPlatform() {
-				const keysOfPlatform = uni.getStorageInfoSync().keys.filter(key => key.indexOf('platform') > -1)
-				keysOfPlatform.length && keysOfPlatform.forEach(key => uni.removeStorageSync(key))
-			}
+			})
 		},
 		onPageNotFound(msg) {
 			uni.redirectTo({
@@ -76,11 +69,9 @@
 		},
 		onShow: function() {
 			console.log('App Show')
-			this.clear = setInterval(() => this.clearPlatform(), 15 * 60 * 1000)
 		},
 		onHide: function() {
 			console.log('App Hide')
-			this.clear && clearInterval(this.clear)
 		}
 	}
 </script>
