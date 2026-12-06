@@ -48,13 +48,11 @@ struct GetAuthPhoneNumber {
   controller: loginComponentManager.LoginPanelController = new loginComponentManager.LoginPanelController()
     .setAgreementStatus(loginComponentManager.AgreementStatus.ACCEPTED)
     .onClickLoginWithHuaweiIDButton((error: BusinessError, response: loginComponentManager.HuaweiIDCredential) => {
-      hilog.info(0x0000, 'GetAuthPhoneNumberComponent', 'onClickLoginWithHuaweiIDButton');
       if (error) {
         this.dealAllError(error);
         return;
       }
       if (response) {
-        hilog.info(0x0000, 'GetAuthPhoneNumberComponent', 'Succeeded in getting response.');
         if (this.onGetPhoneNumber) {
           const detail = {
             code: response.authorizationCode
@@ -141,11 +139,9 @@ struct GetAuthPhoneNumber {
 		  return controller.executeRequest(authRequest).then((response: authentication.AuthorizationWithHuaweiIDResponse) => {
 			const anonymousPhone = response.data?.extraInfo?.quickLoginAnonymousPhone as string;
 			if (anonymousPhone) {
-			  hilog.info(0x0000, 'GetAuthPhoneNumberComponent', anonymousPhone);
 			  this.quickLoginAnonymousPhone = anonymousPhone;
 			  return;
 			}
-			hilog.info(0x0000, 'GetAuthPhoneNumberComponent', 'Succeeded in authentication. AnonymousPhone is empty.');
 		  }).catch((error: BusinessError) => {
         this.dealAllError(error);
         })

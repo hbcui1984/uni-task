@@ -140,7 +140,6 @@
 				let path = item.path ? item.path.split('?')[0] : '';
 				return path != this.getRoute(1)
 			})
-			console.log('servicesList', servicesList, this.servicesList);
 		},
 		mounted() {
 			// #ifdef APP-PLUS
@@ -162,14 +161,12 @@
 			}),
 			getRoute(n = 0) {
 				let pages = getCurrentPages();
-				// console.log('route-pages-length', pages.length);
 				if (n > pages.length) {
 					return ''
 				}
 				return '/' + pages[pages.length - n].route
 			},
 			to(path) {
-				// console.log('比较', this.getRoute(2), path)
 				if (this.getRoute(2) == path) { // 控制路由是重新打开还是返回，避免重复打开页面
 					uni.navigateBack();
 				} else {
@@ -189,9 +186,7 @@
 				uni.showLoading({
 					mask: true
 				})
-				// console.log(arguments);
 				let oauthService = this.oauthServices.find((service) => service.id == type)
-				// console.log(type);
 
 				// #ifdef APP-PLUS
 				//请勿直接使用前端获取的unionid或openid直接用于登录，前端的数据都是不可靠的
@@ -199,7 +194,6 @@
 					return oauthService.authorize(({
 							code
 						}) => {
-							// console.log(code);
 							this.login({
 								code
 							}, type)
@@ -218,11 +212,7 @@
 				uni.login({
 					"provider": type,
 					"univerifyStyle": this.univerifyStyle,
-					complete: (e) => {
-						console.log(e);
-					},
 					success: async e => {
-						console.log(e);
 						if (type == 'apple') {
 							let res = await this.getUserInfo({
 								provider: "apple"
@@ -257,11 +247,7 @@
 								});
 							}
 							switch (err.errCode) {
-								case 30002:
-									console.log('在一键登录界面，点击其他登录方式');
-									break;
 								case 30003:
-									console.log('关闭了登录');
 									if (navigateBack) {
 										uni.navigateBack()
 									}
@@ -279,19 +265,14 @@
 										title: '点击了第三方登陆',
 										icon: 'none'
 									});
-									console.log('点击了第三方登陆，provider：', err.provider);
 									let {
 										path
 									} = this.servicesList.find(item => item.id == err.provider) || {}
-									console.log('path', path);
 									if (path && path != this.getRoute(1)) { //存在路径，且并不是当前已经打开的路径
 										this.to(path)
 									} else {
 										this.login_before(err.provider)
 									}
-									break;
-								default:
-									console.log(err);
 									break;
 							}
 						}
@@ -299,10 +280,6 @@
 				})
 			},
 			login(params, type) { //联网验证登录
-				console.log({
-					params,
-					type
-				});
 				let action = 'loginBy' + type.trim().toLowerCase().replace(type[0], type[0].toUpperCase())
 				uniCloud.callFunction({
 					name: 'uni-id-cf',
@@ -313,7 +290,6 @@
 					success: async ({
 						result
 					}) => {
-						console.log("login-result", result);
 						if (result.code === 0) {
 							if (type == 'univerify') {
 								uni.closeAuthView()

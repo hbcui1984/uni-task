@@ -29,10 +29,6 @@ export default async function() {
 		code, // 错误码详见https://uniapp.dcloud.net.cn/uniCloud/clientdb?id=returnvalue
 		message
 	}) {
-		console.log('onDBError', {
-			code,
-			message
-		});
 		// 处理错误
 		console.error(code, message);
 	}
@@ -47,20 +43,12 @@ export default async function() {
 			methodName, // 云对象的方法名称
 			params // 参数列表
 		}) {
-			// console.log('interceptObject',{
-			// 	objectName, // 云对象名称
-			// 	methodName, // 云对象的方法名称
-			// 	params // 参数列表
-			// });
 			if(objectName == "uni-id-co" && (methodName.includes('loginBy') ||  ['login','registerUser'].includes(methodName) )){
-				console.log('执行登录相关云对象');
 				params[0].inviteCode = await new Promise((callBack) => {
 					uni.getClipboardData({
 						success: function(res) {
-							console.log('剪切板内容：'+res.data);
 							if (res.data.slice(0, 18) == 'uniInvitationCode:') {
 								let uniInvitationCode = res.data.slice(18, 38)
-								console.log('当前用户是其他用户推荐下载的,推荐者的code是：' + uniInvitationCode);
 								// uni.showModal({
 								// 	content: '当前用户是其他用户推荐下载的,推荐者的code是：'+uniInvitationCode,
 								// 	showCancel: false
@@ -72,7 +60,6 @@ export default async function() {
 							}
 						},
 						fail() {
-							console.log('error--');
 							callBack()
 						},
 						complete() {
@@ -82,15 +69,7 @@ export default async function() {
 						}
 					});
 				})
-				// console.log(params);
 			}
-			// console.log(params);
-		},
-		success(e) {
-			console.log(e);
-		},
-		complete() {
-
 		},
 		fail(e){
 			console.error(e);
@@ -112,8 +91,6 @@ export default async function() {
 	// #ifdef APP-PLUS
 	// 监听并提示设备网络状态变化
 	uni.onNetworkStatusChange(res => {
-		console.log(res.isConnected);
-		console.log(res.networkType);
 		if (res.networkType != 'none') {
 			uni.showToast({
 				title: '当前网络类型：' + res.networkType,
@@ -149,13 +126,12 @@ function initAppVersion() {
 		}
 		// 检查更新小红点
 		callCheckVersion().then(res => {
-			// console.log('检查是否有可以更新的版本', res);
 			if (res.result.code > 0) {
 				// 有新版本
 				getApp({
 					allowDefault: true
 				}).appVersion.hasNew = true;
-				console.log(checkUpdate());
+				checkUpdate();
 			}
 		})
 	});

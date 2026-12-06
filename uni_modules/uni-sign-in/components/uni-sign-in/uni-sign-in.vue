@@ -80,7 +80,6 @@
 			//看激励视频广告签到
 			async showRewardedVideoAd() {
 				let res = await this.getSignedInInfo();
-				console.log(res);
 				if (res && res.length == 0) {
 					let userId= uniCloud.getCurrentUserInfo().uid
 					if (!userId) {
@@ -100,7 +99,6 @@
 						// 用户点击了【关闭广告】按钮
 						if (res && res.isEnded) {
 							// 正常播放结束
-							console.log("onClose " + res.isEnded);
 							//3次轮训查结果
 							// uni.showLoading({mask: true});
 							let i = 0;
@@ -124,7 +122,6 @@
 							}, 2000);
 						} else {
 							// 播放中途退出
-							console.log("onClose " + res.isEnded);
 							uni.showToast({
 								title: '播放中途退出,签到失败！',
 								icon: 'error',
@@ -151,7 +148,6 @@
 					let res = await this.getSignedInInfo();
 					if (res && res.length == 0) {
 						let res = await signInTable.add({});
-						console.log(res);
 						uni.hideLoading()
 						this.signInRes = res.result
 						this.$refs.popup.open()

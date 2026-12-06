@@ -26,8 +26,7 @@ class UniShare extends UniImageMenu{
 						uni.share({
 							...param.content,
 							...menus[e.index].share,
-							success: res=> {
-								console.log("success:" + JSON.stringify(res));
+							success: () => {
 								super.hide()
 							},
 							fail: function(err) {
@@ -55,11 +54,9 @@ class UniShare extends UniImageMenu{
 		super.hide()
 	}
 	copyurl(param) {
-		console.log('copyurl',param);
 		uni.setClipboardData({
 			data: param.content.href,
 			success: ()=>{
-				console.log('success');
 				uni.hideToast() //关闭自带的toast
 				uni.showToast({
 					title: '复制成功',
@@ -77,13 +74,11 @@ class UniShare extends UniImageMenu{
 	}
 	// 使用系统分享发送分享消息 
 	shareSystem(param) {
-		console.log('shareSystem',param);
 		plus.share.sendWithSystem({
 			type: 'text',
 			content: param.content.title + param.content.summary || '',
 			href: param.content.href,
-		}, (e)=> {
-			console.log('分享成功');
+		}, () => {
 			super.hide()
 		}, (err)=> {
 			console.log('分享失败：' + JSON.stringify(err));

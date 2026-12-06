@@ -135,7 +135,6 @@ class NvImageMenu {
 				type: 'slide-in-bottom',
 				duration: 300
 			}, nvImageMenu, {}, function() {
-				console.log('plus.nativeObj.View.startAnimation动画结束');
 				// 关闭原生动画
 				plus.nativeObj.View.clearAnimation();
 				nvImageMenu.show()

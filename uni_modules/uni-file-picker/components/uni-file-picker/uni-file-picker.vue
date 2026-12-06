@@ -437,14 +437,12 @@
 			 * @param {Object} e
 			 */
 			uploadFiles(files) {
-				console.log("file picker",files);
 				files = [].concat(files)
 				return uploadCloudFiles.call(this, files, 5, res => {
 						this.setProgress(res, res.index, true)
 					})
 					.then(result => {
 						this.setSuccessAndError(result)
-						console.log("file picker result",result);
 						return result;
 					})
 					.catch(err => {

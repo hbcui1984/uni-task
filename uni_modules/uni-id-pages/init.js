@@ -18,7 +18,6 @@ export default async function () {
     const {
       supportedLoginType
     } = await uniIdCo.getSupportedLoginType()
-    console.log('supportedLoginType: ' + JSON.stringify(supportedLoginType))
     // 登录方式，服务端和客户端的映射关系
     const data = {
       smsCode: 'mobile-code',
@@ -49,9 +48,8 @@ export default async function () {
   if (loginTypes.includes('univerify')) {
     uni.preLogin({
       provider: 'univerify',
-      complete: e => {
-        // console.log(e);
-      }
+      // 保持回调模式，避免预登录失败产生未处理的 Promise 拒绝。
+      complete() {}
     })
   }
   // #endif

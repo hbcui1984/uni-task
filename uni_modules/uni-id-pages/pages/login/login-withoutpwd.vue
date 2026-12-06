@@ -158,7 +158,6 @@
 			},
 			quickLogin(e) {
 				let options = {}
-				console.log(e)
 				if (e.detail?.code) {
 					options.phoneNumberCode = e.detail.code
 				}

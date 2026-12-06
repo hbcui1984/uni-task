@@ -94,7 +94,6 @@
 				}catch(e){
 					console.error(e);
 				}
-				console.log('avatar_file',avatar_file);
 				this.setAvatarFile(avatar_file)
 			},
 			uploadAvatarImg(res) {
@@ -142,9 +141,8 @@
 											callback(url)
 										}
 									},
-									complete(e) {
-										console.log(e);
-									}
+									// 保持回调模式，裁剪结果仍由页面事件返回。
+									complete() {}
 								});
 							})
 						}

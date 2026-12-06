@@ -154,9 +154,6 @@ class ErrorHandler {
     }
 
     console.error('Error Log:', logData)
-    
-    // 可以在这里添加错误上报逻辑
-    // this.reportError(logData)
   }
 
   /**
@@ -189,20 +186,6 @@ class ErrorHandler {
     // #endif
     
     return 'unknown'
-  }
-
-  /**
-   * 错误上报（可选）
-   * @param {Object} logData 
-   */
-  async reportError(logData) {
-    try {
-      // 这里可以集成第三方错误监控服务
-      // 如 Sentry、Bugsnag 等
-      console.log('Error reported:', logData)
-    } catch (error) {
-      console.error('Error reporting failed:', error)
-    }
   }
 
   /**
@@ -294,4 +277,4 @@ class ErrorHandler {
 // 创建单例实例
 const errorHandler = new ErrorHandler()
 
-export default errorHandler 
+export default errorHandler

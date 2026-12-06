@@ -143,11 +143,6 @@
 				const uniIdCo = uniCloud.importObject("uni-id-co", {
 					customUI: true
 				})
-				console.log('sendEmailCode',{
-					"email": this.email,
-					"scene": this.type,
-					"captcha": this.captcha
-				});
 				uniIdCo.sendEmailCode({
 					"email": this.email,
 					"scene": this.type,

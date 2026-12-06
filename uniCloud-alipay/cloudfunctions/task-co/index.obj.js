@@ -599,10 +599,6 @@ module.exports = {
 
 		const params = JSON.parse(httpInfo.body)
 
-		console.log(typeof params);
-
-		console.log("addTask receive:", params)
-
 		if (!params.project_id || !params.title) {
 			return {
 				errCode: 'PARAM_ERROR',
@@ -665,8 +661,6 @@ module.exports = {
 	async updateTask() {
 		const httpInfo = this.getHttpInfo()
 		const params = JSON.parse(httpInfo.body)
-
-		console.log("updateTask receive:", params)
 
 		if (!params.id) {
 			return {

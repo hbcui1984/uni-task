@@ -31,7 +31,7 @@
 
 <script>
 	import config from '@/uni_modules/uni-id-pages/config.js'
-	let retryFun = ()=>console.log('为定义')
+	let retryFun = () => {}
 	/**
 		* uni-id-pages-agreements
 		* @description 用户服务协议和隐私政策条款组件

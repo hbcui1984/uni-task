@@ -13,7 +13,6 @@ module.exports = {
 				date,
 				isDelete:false
 			}).count()
-			console.log(total);
 			if(total){
 			  throw new Error("今天已经签到")
 			}
@@ -55,23 +54,21 @@ module.exports = {
 		
 		if(state.type == 'create'){
 			if(n == 7){ //如果已经满一轮就软删除之前的内容
-				let setIsDeleteRes = await signInTable.where({
+				await signInTable.where({
 					user_id:state.auth.uid,
 					date:dbCmd.neq(date)
 				}).update({isDelete:true})
-				console.log({setIsDeleteRes});
 			}
 			//给加积分
 			let score = n+days.length==14?60:10 //如果连续签到7天就多加50分，也就是60分
 			balance += score
-			let addScores = await scoresTable.add({
+			await scoresTable.add({
 				user_id:state.auth.uid,
 				balance,
 				score,
 				type:1,
 				create_date:Date.now()
 			})
-			console.log({addScores});
 		}
 		return {...result,score:balance,signInData,n,days}
 	}

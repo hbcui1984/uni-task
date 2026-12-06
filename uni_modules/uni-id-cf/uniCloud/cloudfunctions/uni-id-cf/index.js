@@ -10,14 +10,10 @@ const dbCmd = db.command
 const usersDB = db.collection('uni-id-users')
 const deviceDB = db.collection('uni-id-device')
 exports.main = async (event, context) => {
-	console.log({
-		context
-	});
 	//UNI_WYQ:这里的uniID换成新的，保证多人访问不会冲突
 	uniID = uniID.createInstance({
 		context
 	})
-	console.log('event : ' + JSON.stringify(event))
 	/*
 	1.event为客户端 uniCloud.callFunction填写的data的值，这里介绍一下其中的属性
 		action：表示要执行的任务名称、比如：登录login、退出登录 logout等
@@ -113,7 +109,6 @@ exports.main = async (event, context) => {
 			}
 			if (res.type == 'login') {
 				if (Object.keys(deviceInfo).length) {
-					console.log(context.DEVICEID);
 					//避免重复新增设备信息，先判断是否已存在
 					let getDeviceRes = await deviceDB.where({
 						"device_id": context.DEVICEID
@@ -201,10 +196,8 @@ exports.main = async (event, context) => {
 				uid: params.uid,
 				sessionKey: getSessionKey.sessionKey
 			})
-			console.log(res);
 			break;
 		case 'bindMobileByMpWeixin':
-			console.log(params);
 			let getSessionKeyRes = await uniID.getUserInfo({
 				uid: params.uid,
 				field: ['sessionKey']
@@ -213,12 +206,10 @@ exports.main = async (event, context) => {
 				return getSessionKeyRes
 			}
 			let sessionKey = getSessionKeyRes.userInfo.sessionKey
-			console.log(getSessionKeyRes);
 			res = await uniID.wxBizDataCrypt({
 				...params,
 				sessionKey
 			})
-			console.log(res);
 			if (res.code) {
 				return res
 			}
@@ -226,7 +217,6 @@ exports.main = async (event, context) => {
 				uid: params.uid,
 				mobile: res.purePhoneNumber
 			})
-			console.log(res);
 			break;
 		case 'bindMobileByUniverify':
 			let {
@@ -262,7 +252,6 @@ exports.main = async (event, context) => {
 				}
 			}
 			needCaptcha = await isNeedCaptcha()
-			console.log(needCaptcha)
 			if(needCaptcha){
 				let {captcha} = params
 				if(!captcha){
@@ -275,7 +264,6 @@ exports.main = async (event, context) => {
 					captcha,
 					scene: action
 				})
-				console.log(8956,res);
 				if(res.code != 0){
 					console.log(res,action);
 					return res
@@ -288,7 +276,6 @@ exports.main = async (event, context) => {
 				code: params.code
 			})
 			uniIdLog(res)
-			console.log(res);
 			break;
 		case 'register':
 			var {
@@ -341,7 +328,6 @@ exports.main = async (event, context) => {
 		case 'login':
 			let passed = false;
 			needCaptcha = await isNeedCaptcha();
-			console.log('needCaptcha', needCaptcha);
 			if (needCaptcha) {
 				res = await uniCaptcha.verify({
 					...params,
@@ -418,11 +404,10 @@ exports.main = async (event, context) => {
 					}
 				}
 				if (context.PLATFORM == "mp-weixin") {
-					let resUpdateUser = await uniID.updateUser({
+					await uniID.updateUser({
 						uid: loginRes.uid,
 						sessionKey: loginRes.sessionKey
 					})
-					console.log(resUpdateUser);
 				}
 				delete loginRes.openid
 				delete loginRes.sessionKey
@@ -433,9 +418,7 @@ exports.main = async (event, context) => {
 			return loginRes
 			break;
 		case 'loginByUniverify':
-			console.error(params)
 			res = await uniID.loginByUniverify(params)
-			console.log(999999999,res)
 			await uniIdLog(res)
 			break;
 		case 'loginByApple':
@@ -588,7 +571,6 @@ exports.main = async (event, context) => {
 			}
 			break;
 		case 'closeAccount':
-			console.log(params.uid, '-----------------------');
 			res = await uniID.closeAccount({
 				uid: params.uid
 			});
@@ -642,7 +624,6 @@ exports.main = async (event, context) => {
 			} = await uniID.getUserInfo({
 				uid: params.uid
 			})
-      console.error('getUserInfo',userInfo);
 			if (userInfo.role.indexOf('admin') === -1) {
 				res = {
 					code: 403,

@@ -46,7 +46,6 @@
 				}
 			},
 			onGetPhoneNumber (e) {
-				console.log('getphonenumber', e.detail)
 				this.$emit('getphonenumber', e)
 			},
 			onClickPrivacyText(e) {
@@ -99,4 +98,3 @@
 	}
 
 </script>
-

@@ -203,9 +203,6 @@
 				return this.$parent.$parent;
 				// #endif
 			},
-			setUserInfo(e) {
-				console.log('setUserInfo', e);
-			},
 			getRoute(n = 0) {
 				let pages = getCurrentPages();
 				if (n > pages.length) {
@@ -214,7 +211,6 @@
 				return '/' + pages[pages.length - n].route
 			},
 			toPage(path,index = 0) {
-				console.log('比较', this.getRoute(1),this.getRoute(2), path)
 				if (this.getRoute(1) == path.split('?')[0] && this.getRoute(1) ==
 					'/uni_modules/uni-id-pages/pages/login/login-withoutpwd') {
 					//如果要被打开的页面已经打开，且这个页面是 /uni_modules/uni-id-pages/pages/index/index 则把类型参数传给他
@@ -240,12 +236,9 @@
 							}
 						})
 					}
-				} else {
-					console.log('出乎意料的情况,path：' + path);
 				}
 			},
 			async login_before(type, navigateBack = true, options = {}) {
-				console.log(type, options);
 				//提示空实现
 				if (["qq",
 						"xiaomi",
@@ -263,12 +256,10 @@
 					});
 				}
 
-				console.log('检查当前环境是否支持这种登录方式')
 				//检查当前环境是否支持这种登录方式
 				// #ifdef APP
 				let isAppExist = true
 				await new Promise((callback) => {
-					console.log('uni.getProvider', uni.getProvider)
 					uni.getProvider({
 						service: 'oauth',
 						success: (res) => {
@@ -280,7 +271,6 @@
 
 								return item.id === type
 							})
-							console.log('res', res)
 							if (provider) {
 								isAppExist = provider?.isAppExist ?? true
 								callback()
@@ -364,7 +354,6 @@
 						}
 					}
 				// #endif
-				console.log('login ----')
 				uni.showLoading({
 					// #ifdef MP-HARMONY
 					title: "正在登录",
@@ -376,7 +365,6 @@
 					let univerifyManager = uni.getUniverifyManager()
 					let clickAnotherButtons = false
 					let onButtonsClickFn = async res => {
-						console.log('点击了第三方登录，provider：', res, res.provider, this.univerifyStyle.buttons.list);
 						clickAnotherButtons = true
 						let checkBoxState = await uni.getCheckBoxState();
 						// 同步一键登录弹出层隐私协议框是否打勾
@@ -483,8 +471,6 @@
 				})
 			},
 			login(params, type) { //联网验证登录
-				// console.log('执行登录开始----');
-				console.log({params,type});
 				//toLowerCase
 				let action = 'loginBy' + type.trim().replace(type[0], type[0].toUpperCase())
 				const uniIdCo = uniCloud.importObject("uni-id-co",{
