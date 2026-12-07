@@ -103,9 +103,9 @@ class LRUCache<Value> {
 			return undefined
 		}
 
-		// LRU: 移到最后（最近使用）
+		// 命中时在内存中续期并移到末尾。后续更新、删除或清理时再持久化。
 		this.cache.delete(key)
-		entry.timestamp = now // 更新时间戳
+		entry.timestamp = now
 		this.cache.set(key, entry)
 
 		return entry.value

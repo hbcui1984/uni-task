@@ -2,6 +2,7 @@
 
 const db = uniCloud.database();
 
+// 单条更新前按任务 ID 暂存旧值，供 afterUpdate 生成变更明细。
 const taskCache = new Map();
 
 module.exports = {

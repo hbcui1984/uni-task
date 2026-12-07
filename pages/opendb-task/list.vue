@@ -428,7 +428,7 @@
 					} = {
 						project_id: projectId,
 						status: dbCmd.neq(2),
-						// 排除子任务
+						// 历史主任务的 parent_id 可能缺失、为空字符串或为 null。
 						parent_id: dbCmd.exists(false).or(dbCmd.eq('').or(dbCmd.eq(null)))
 					}
 
@@ -437,7 +437,7 @@
 						whereCondition.assignee = this.filterAssignee
 					}
 
-					// 优先级筛选
+					// 空字符串表示不过滤，0 是有效的优先级。
 					if (this.filterPriority !== '') {
 						whereCondition.priority = this.filterPriority
 					}
@@ -483,7 +483,7 @@
 						})
 					}
 
-					// 负责人和分组使用任务列表组件所需的联表数组格式
+					// 转成列表组件沿用的联表格式。查不到的关联统一用空数组表示。
 					const tasks = rows.map((task): ListedTask => {
 						const user = task.assignee ? userMap[task.assignee] : undefined
 						const group = task.group_id ? groupMap[task.group_id] : undefined

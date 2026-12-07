@@ -1508,7 +1508,7 @@
 				// 清空输入框
 				this.subTaskForm.title = ''
 
-				// 生成临时 ID，用于乐观更新
+				// 用临时 ID 将创建请求与占位行对应。正式 ID 返回后，才可提交标题和状态变更。
 				const tempId = 'temp_' + Date.now()
 
 				// 立即在前端添加新子任务（乐观更新）
@@ -1538,7 +1538,7 @@
 					if (index !== -1 && realId) {
 						this.subTasks[index]._id = realId
 					}
-					// 数据库触发器会自动记录日志，延迟刷新确保触发器完成
+					// 操作动态由数据库触发器写入，延后刷新以便读到这次创建记录。
 					setTimeout(() => {
 						this.loadTaskLogs()
 					}, 500)

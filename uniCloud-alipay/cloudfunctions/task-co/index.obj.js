@@ -430,7 +430,7 @@ module.exports = {
 
 			await this.db.collection('opendb-task').doc(taskId).update(updateData)
 
-			// 记录状态变更日志
+			// 此处通过云端数据库 API 写入，状态动态由云对象记录。JQL 写入有自己的 schema 触发器。
 			const statusMap = { 0: '未开始', 1: '进行中', 2: '已完成' }
 			const isSubTask = !!oldTask.parent_id
 			let actionType = 'update'

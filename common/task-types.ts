@@ -14,6 +14,7 @@ export interface MemberOption {
   realName?: string
 }
 
+// 任务表存用户 ID，联表读取时返回用户数组。两种形态都可能传进任务组件。
 export type Assignee = string | TaskUser[] | null | undefined
 
 export interface TaskAttachment {
