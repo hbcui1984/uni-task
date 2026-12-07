@@ -34,14 +34,17 @@ async function setIfChanged(
 		await new Promise<void>((success, fail) => write({ success, fail }))
 		target.applied = value
 	} catch {
+		// 只让失败的颜色或图标在下次显示底栏时重试。
 		target.applied = null
 	}
 }
 
 export function applyTabBarTheme(name: unknown) {
 	// #ifdef H5 || MP-WEIXIN || APP-PLUS || APP-HARMONY
+	// 串行写入底栏，连续换肤时跳过排队期间已被替代的请求。
 	const request = ++latestRequest
 	queue = queue.then(async () => {
+		// 路由可能在等待期间变化，普通页面的主题等返回底栏页时同步。
 		if (request !== latestRequest || typeof uni === 'undefined' || !isTabPage()) return
 
 		const theme = normalizeSkin(name)

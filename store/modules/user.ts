@@ -16,6 +16,7 @@ export default {
 				.get()
 
 			const [userInfo] = result.data
+			// 资料沿用 uni-id-pages 的合并和持久化逻辑，与登录页共享同一份状态。
 			mutations.setUserInfo(userInfo)
 			return userInfo
 		}

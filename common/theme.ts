@@ -240,6 +240,7 @@ export const skinMixin = {
 			return skins[this.$store.state.app.theme]
 		},
 		skinStyle(this: { $store: { state: { app: { theme: SkinName } } } }): string {
+			// Web 从根节点继承变量，其余平台在页面容器上应用对应的主题样式。
 			// #ifdef H5
 			return ''
 			// #endif

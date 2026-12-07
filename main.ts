@@ -13,6 +13,7 @@ export function createApp() {
 	}
 	// #endif
 	const app = createSSRApp(App)
+	// 根组件启动时会读取登录态和主题，返回应用实例前先装好这些依赖。
 	app.use(store)
 	app.mixin(skinMixin)
 	initUniIdPageStore(app)
