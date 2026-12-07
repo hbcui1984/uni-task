@@ -162,7 +162,7 @@
 				}
 			},
 
-			// 开关切换
+			// 单行乐观更新，等待云端时锁定该开关，失败时恢复勾选和角色。
 			async switchChange(e: Event | ValueEvent<boolean>, uid: string) {
 				if (!('detail' in e)) return
 				const isChecked = e.detail.value

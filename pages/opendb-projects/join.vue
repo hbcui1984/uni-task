@@ -124,6 +124,7 @@
 				try {
 					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = await projectCo.getInviteProject(code)
+					// 请求期间输入可能已更改，只显示当前邀请码对应的预览。
 					if (this.inviteCode !== code) return
 					if (result.errCode !== 0) throw result
 					this.projectInfo = result.data
@@ -151,6 +152,7 @@
 
 				try {
 					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
+					// 提交预览时的项目 ID，服务端据此复核当前邀请码指向的项目。
 					const result = await projectCo.joinByInviteCode(this.inviteCode, this.projectInfo._id)
 					if (result.errCode !== 0) throw result
 					const { _id, name } = result.data

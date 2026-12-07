@@ -86,6 +86,7 @@ function validateCover(cover) {
 }
 
 function managerFilter(projectId, uid) {
+	// 从读取到写入之间角色可能变化，更新时以当前管理员名单为准。
 	return { _id: projectId, managers: dbCmd.all([uid]) }
 }
 
@@ -104,6 +105,7 @@ function unavailableInvite() {
 }
 
 function inviteResult(project, role) {
+	// 邀请响应只返回项目展示字段和请求人在项目中的角色。
 	const data = { _id: project._id, name: project.name, role }
 	if (typeof project.description === 'string') data.description = project.description
 	return { errCode: 0, data }
@@ -180,6 +182,7 @@ async function joinInviteProject(project, code, uid) {
 	let current = project
 	for (let attempt = 0; attempt < 2; attempt++) {
 		const membersWereNull = current.members === null
+		// 写入和邀请复核在同一条更新完成，避免使用查码之后已变更的项目状态。
 		const { updated } = await db.collection('opendb-projects').where(dbCmd.and([
 			{
 				...activeInvite(code),
@@ -331,6 +334,7 @@ module.exports = {
 			if (check.project.archived) return archived
 			const code = await generateInviteCode()
 			const expiresAt = Date.now() + INVITE_TTL_MS
+			// 匹配原邀请码和到期时间，避免覆盖其他管理员刚签发的新码。
 			const { updated } = await db.collection('opendb-projects').where({
 				...managerFilter(projectId, uid),
 				archived: dbCmd.in([false, null]),
