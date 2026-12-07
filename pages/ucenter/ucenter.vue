@@ -14,7 +14,6 @@
 <view class="center-page" :style="skinStyle">
 	<view class="center">
 
-		<!-- <uni-sign-in ref="signIn"></uni-sign-in> -->
 		<view class="user-info" @click.capture="toUserInfo">
 			<cloud-image width="150rpx" height="150rpx" v-if="hasLogin&&userInfo.avatar_file&&userInfo.avatar_file.url" :src="userInfo.avatar_file.url"></cloud-image>
 			
@@ -44,17 +43,16 @@
 </template>
 
 <script>
+	// #ifdef APP-PLUS
 	import checkUpdate from '@/uni_modules/uni-upgrade-center-app/utils/check-update';
 	import callCheckVersion from '@/uni_modules/uni-upgrade-center-app/utils/call-check-version';
+	// #endif
 	// #ifdef APP
 	import UniShare from '@/uni_modules/uni-share/js_sdk/uni-share.js';
 	const uniShare = new UniShare()
 	// #endif
 	const db = uniCloud.database();
-	import {
-		store,
-		mutations
-	} from '@/uni_modules/uni-id-pages/common/store.js'
+	import { store } from '@/uni_modules/uni-id-pages/common/store.js'
 	import { tabBarSkin } from '@/common/tabbar-theme.js'
 	export default {
 		mixins: [tabBarSkin],
@@ -100,16 +98,14 @@
 				]
 			}
 		},
+		// #ifdef APP-PLUS
 		onLoad() {
-			//#ifdef APP-PLUS
 			this.updateCheckVersionItem()
-			//#endif
 		},
 		onShow() {
-			//#ifdef APP-PLUS
 			this.updateCheckVersionItem()
-			//#endif
 		},
+		// #endif
 		computed: {
 			userInfo() {
 				return store.userInfo
@@ -127,6 +123,7 @@
 			}
 		},
 		methods: {
+			// #ifdef APP-PLUS
 			updateCheckVersionItem() {
 				const versionText = this.appVersion.version && this.appVersion.versionCode
 					? this.appVersion.version + '-' + this.appVersion.versionCode
@@ -145,25 +142,6 @@
 				}
 				this.ucenterList[1].splice(index, 1, item)
 			},
-			toSettings() {
-				uni.navigateTo({
-					url: "/pages/ucenter/settings/settings"
-				})
-			},
-			signIn() { //普通签到
-				this.$refs.signIn.open()
-			},
-			signInByAd(){ //看激励视频广告签到
-				this.$refs.signIn.showRewardedVideoAd()
-			},
-			/**
-			 * 个人中心项目列表点击事件
-			 */
-			ucenterListClick(item) {
-				if (!item.to && item.event) {
-					this[item.event]();
-				}
-			},
 			async checkVersion() {
 				let res = await callCheckVersion()
 				if (res.result.code > 0) {
@@ -175,60 +153,16 @@
 					});
 				}
 			},
+			// #endif
+			ucenterListClick(item) {
+				if (!item.to && item.event) {
+					this[item.event]();
+				}
+			},
 			toUserInfo() {
 				uni.navigateTo({
 					url: '/uni_modules/uni-id-pages/pages/userinfo/userinfo'
 				})
-			},
-			/**
-			 * 去应用市场评分
-			 */
-			gotoMarket() {
-				// #ifdef APP-PLUS
-				if (uni.getSystemInfoSync().platform == "ios") {
-					// 这里填写appstore应用id
-					let appstoreid = this.appConfig.marketId.ios; // 'id1417078253';
-					plus.runtime.openURL("itms-apps://" + 'itunes.apple.com/cn/app/wechat/' + appstoreid + '?mt=8',err=>{
-					});
-				}
-				if (uni.getSystemInfoSync().platform == "android") {
-					var Uri = plus.android.importClass("android.net.Uri");
-					var uri = Uri.parse("market://details?id=" + this.appConfig.marketId.android);
-					var Intent = plus.android.importClass('android.content.Intent');
-					var intent = new Intent(Intent.ACTION_VIEW, uri);
-					var main = plus.android.runtimeMainActivity();
-					main.startActivity(intent);
-				}
-				// #endif
-			},
-			/**
-			 * 获取积分信息
-			 */
-			getScore() {
-				if (!this.userInfo) return uni.showToast({
-					title: '请先登录查看积分',
-					icon: 'none'
-				});
-				uni.showLoading({
-					mask: true
-				})
-				db.collection("uni-id-scores")
-					.where('"user_id" == $env.uid')
-					.field('score,balance')
-					.orderBy("create_date", "desc")
-					.limit(1)
-					.get()
-					.then((res) => {
-						const data = res.result.data[0];
-						let msg = '';
-						msg = data ? ('当前积分：' + data.balance) : '暂无积分';
-						uni.showToast({
-							title: msg,
-							icon: 'none'
-						});
-					}).finally(()=>{
-						uni.hideLoading()
-					})
 			},
 			async share() {
 				let {result} = await db.collection('uni-id-users').where("'_id' == $cloudEnv_uid").field('my_invite_code').get()

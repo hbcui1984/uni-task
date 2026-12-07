@@ -139,8 +139,6 @@
 						file-mediatype="all"
 						return-type="object"
 						@success="uploadSuccess"
-						@select="fileSelect"
-						@delete="fileDel"
 						class="file-picker"
 					>
 						<button class="upload-btn">
@@ -165,20 +163,10 @@ import {
 	validator
 } from '../../js_sdk/validator/opendb-task.js';
 import { responsiveMixin } from '@/utils/responsive.js'
-import { PRIORITY_OPTIONS } from '@/utils/task.js'
+import { isImageAttachment, PRIORITY_OPTIONS } from '@/utils/task.js'
 
 const db = uniCloud.database();
 const dbCollectionName = 'opendb-task';
-
-function getValidator(fields) {
-	let result = {}
-	for (let key in validator) {
-		if (fields.indexOf(key) > -1) {
-			result[key] = validator[key]
-		}
-	}
-	return result
-}
 
 function getDate(type) {
 	const date = new Date();
@@ -216,9 +204,9 @@ export default {
 			date: '',
 			startDate: getDate('start'),
 			endDate: getDate('end'),
-			formOptions: {},
 			rules: {
-				...getValidator(["project_id", "title"])
+				project_id: validator.project_id,
+				title: validator.title
 			},
 			groupOptions: [],
 			memberOptions: [],
@@ -230,19 +218,11 @@ export default {
 	computed: {
 		// 图片附件
 		imageAttachments() {
-			const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
-			return this.attachments.filter(item => {
-				const ext = (item.extname || item.name?.split('.').pop() || '').toLowerCase()
-				return imageExts.includes(ext)
-			})
+			return this.attachments.filter(isImageAttachment)
 		},
 		// 非图片附件
 		nonImageAttachments() {
-			const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
-			return this.attachments.filter(item => {
-				const ext = (item.extname || item.name?.split('.').pop() || '').toLowerCase()
-				return !imageExts.includes(ext)
-			})
+			return this.attachments.filter(item => !isImageAttachment(item))
 		}
 	},
 	onReady() {
@@ -369,18 +349,6 @@ export default {
 				})
 			})
 			this.files = []
-		},
-
-		/**
-		 * 文件选择
-		 */
-		fileSelect(e) {
-		},
-
-		/**
-		 * 文件删除
-		 */
-		fileDel(e) {
 		},
 
 		/**

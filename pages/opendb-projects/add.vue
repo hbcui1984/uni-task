@@ -33,30 +33,21 @@
 		mixins: [responsiveMixin],
 		data() {
 			return {
-				formData: { name: '' },
-				rules: { name: validator.name }
+				formData: { name: '' }
 			}
 		},
 		onReady() {
-			this.$refs.form.setRules(this.rules)
+			this.$refs.form.setRules({ name: validator.name })
 		},
 		methods: {
-			/**
-			 * 触发表单提交
-			 */
-			submit() {
+			async submit() {
 				uni.showLoading({
 					mask: true
 				})
-				this.$refs.form.submit().then((res) => {
-					this.submitForm(res)
-				}).catch((errors) => {
-					uni.hideLoading()
-				})
-			},
-
-			async submitForm(value) {
 				try {
+					const value = await this.$refs.form.submit().catch(() => null)
+					if (!value) return
+
 					const projectCo = uniCloud.importObject('project-co', { customUI: true })
 					const res = await projectCo.createProject({ name: value.name })
 					if (res.errCode) throw new Error(res.errMsg || '新增失败')

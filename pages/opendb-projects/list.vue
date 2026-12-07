@@ -53,11 +53,7 @@
 	export default {
 		mixins: [tabBarSkin],
 		onPullDownRefresh() {
-			this.$refs.udb.loadData({
-				clear: true
-			}, () => {
-				uni.stopPullDownRefresh()
-			})
+			this.reloadProjects(() => uni.stopPullDownRefresh())
 		},
 		onLoad() {
 			uni.$on('refresh-projects', this.reloadProjects)
@@ -66,8 +62,8 @@
 			uni.$off('refresh-projects', this.reloadProjects)
 		},
 		methods: {
-			reloadProjects() {
-				this.$refs.udb?.loadData({ clear: true })
+			reloadProjects(callback) {
+				this.$refs.udb?.loadData({ clear: true }, callback)
 			},
 			handleItemClick(id, name) {
 				uni.navigateTo({
@@ -82,12 +78,6 @@
 						// 监听新增数据成功后, 刷新当前页面数据
 						refreshData: this.reloadProjects
 					}
-				})
-			},
-			gotoMyTask() {
-				// 打开我的任务页面
-				uni.navigateTo({
-					url: '../opendb-task/myTask'
 				})
 			},
 			joinProject() {

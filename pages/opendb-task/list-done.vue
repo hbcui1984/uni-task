@@ -126,11 +126,6 @@
 			}
 		},
 		computed: {
-			// 返回项目任务列表页的URL
-			backUrl() {
-				if (!this.project_id || !this.project_name) return ''
-				return `/pages/opendb-task/list?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
-			},
 			// 按完成日期分组（倒序）
 			groupedTasks() {
 				if (!this.tasks || this.tasks.length === 0) return []

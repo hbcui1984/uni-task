@@ -40,7 +40,7 @@
 					placeholder="搜索成员名称"
 					placeholder-class="search-placeholder"
 				/>
-				<text v-if="searchKeyword" class="clear-icon" @click="clearSearch">✕</text>
+				<text v-if="searchKeyword" class="clear-icon" @click="searchKeyword = ''">✕</text>
 			</view>
 		</view>
 
@@ -105,7 +105,6 @@
 				project_id: '',
 				projectName: '',
 				searchKeyword: '',
-				loading: false,
 				inviteCode: '',
 				inviteCodeExpires: null
 			}
@@ -113,11 +112,10 @@
 		computed: {
 			// 过滤后的用户列表
 			filteredUsers() {
-				if (!this.searchKeyword) {
-					return this.users
-				}
+				if (!this.searchKeyword) return this.users
+				const keyword = this.searchKeyword.toLowerCase()
 				return this.users.filter(user =>
-					user.nickname && user.nickname.toLowerCase().includes(this.searchKeyword.toLowerCase())
+					user.nickname && user.nickname.toLowerCase().includes(keyword)
 				)
 			},
 			// 已加入项目的人数（管理员 + 成员）
@@ -145,7 +143,6 @@
 		methods: {
 			// 加载数据
 			async loadData() {
-				this.loading = true
 				try {
 					const projectCo = uniCloud.importObject('project-co')
 					const result = await projectCo.getAllUsersWithMemberStatus(this.project_id)
@@ -159,8 +156,6 @@
 						title: e.message || '加载失败',
 						icon: 'none'
 					})
-				} finally {
-					this.loading = false
 				}
 			},
 
@@ -204,11 +199,6 @@
 			// 获取角色徽章样式类
 			getRoleBadgeClass(role) {
 				return role === '管理员' ? 'role-badge-admin' : 'role-badge-member'
-			},
-
-			// 清除搜索
-			clearSearch() {
-				this.searchKeyword = ''
 			},
 
 			// 预留：小团队场景以管理员直接加成员为主，邀请码入口暂不开放。

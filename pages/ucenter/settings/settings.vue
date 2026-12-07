@@ -19,27 +19,28 @@
 			<uni-list-item v-if="userInfo.mobile" title="修改密码" :to="'/pages/ucenter/login-page/pwd-retrieve/pwd-retrieve?phoneNumber='+ userInfo.mobile" link="navigateTo"></uni-list-item>
 		</uni-list>
 		<uni-list class="mt10" :border="false">
-		<!-- #ifndef H5 -->
 			<!-- #ifdef APP-PLUS -->
 			<!-- 检查push过程未结束不显示，push设置项 -->
 			<uni-list-item title="清除缓存" @click="clearTmp" link></uni-list-item>
 			<uni-list-item v-show="pushIsOn != 'wait'" title="推送服务" @click.native="pushIsOn?pushServer.off():pushServer.on()"  showSwitch :switchChecked="pushIsOn"></uni-list-item>
 			<!-- #endif -->
+			<!-- #ifndef H5 -->
 			<uni-list-item v-if="supportMode.includes('fingerPrint')" title="指纹识别" @click.native="startSoterAuthentication('fingerPrint')" link></uni-list-item>
 			<uni-list-item v-if="supportMode.includes('facial')" title="面容识别" @click="startSoterAuthentication('facial')" link></uni-list-item>
-		<!-- #endif -->
+			<!-- #endif -->
 		</uni-list>
 
 		<!-- 退出/登录 按钮 -->
 		<view class="bottom-back" @click="changeLoginState">
-			<text class="bottom-back-text" v-if="hasLogin">退出登录</text>
-			<text class="bottom-back-text" v-else>登录</text>
+			<text class="bottom-back-text">{{ hasLogin ? '退出登录' : '登录' }}</text>
 		</view>
 	</view>
 </template>
 
 <script>
+	// #ifdef APP-PLUS
 	import pushServer from './dc-push/push.js';
+	// #endif
 	import {
 		store,
 		mutations
@@ -47,9 +48,11 @@
 	export default {
 		data() {
 			return {
+				// #ifdef APP-PLUS
 				pushServer:pushServer,
-				supportMode:[],
 				pushIsOn:"wait",
+				// #endif
+				supportMode:[],
 				userInfo:{}
 			}
 		},
@@ -72,14 +75,14 @@
 			})
 			// #endif
 		},
+		// #ifdef APP-PLUS
 		onShow() {
 			// 检查手机端获取推送是否开启
-			//#ifdef APP-PLUS
 			setTimeout(()=>{
 				this.pushIsOn = pushServer.isOn();
 			},300)
-			//#endif
 		},
+		// #endif
 		methods: {
 			async changeLoginState(){
 				if(this.hasLogin){
@@ -150,36 +153,27 @@
 					})
 				})
 			},
+			// #ifdef APP-PLUS
 			clearTmp() {
 				uni.showLoading({
 					title: '清理中...',
 					mask: true
-				});
+				})
+				const finishClear = () => {
+					uni.hideLoading()
+					uni.showToast({ title: '清理完成', icon: 'none' })
+				}
 				uni.getSavedFileList({
-					success:res=>{
-						if (res.fileList.length > 0) {
-							uni.removeSavedFile({
-								filePath: res.fileList[0].filePath,
-								complete:res=>{
-									uni.hideLoading()
-									uni.showToast({
-										title: '清理完成',
-										icon: 'none'
-									});
-								}
-							});
-						}else{
-							uni.hideLoading()
-							uni.showToast({
-								title: '清理完成',
-								icon: 'none'
-							});
-						}
-					},
-					complete:e=>{
+					success: ({ fileList }) => {
+						if (fileList.length === 0) return finishClear()
+						uni.removeSavedFile({
+							filePath: fileList[0].filePath,
+							complete: finishClear
+						})
 					}
-				});
+				})
 			}
+			// #endif
 		}
 	}
 </script>

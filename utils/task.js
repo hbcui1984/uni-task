@@ -105,6 +105,16 @@ export function getAssigneeId(assignee) {
 	return (Array.isArray(assignee) ? assignee[0]?._id : assignee) || null
 }
 
+const IMAGE_ATTACHMENT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
+
+export function getAttachmentExtension(item) {
+	return (item.extname || item.name?.split('.').pop() || '').toLowerCase()
+}
+
+export function isImageAttachment(item) {
+	return IMAGE_ATTACHMENT_EXTENSIONS.includes(getAttachmentExtension(item))
+}
+
 export async function getTaskMemberOptions(users) {
 	const fileList = [...new Set(users.map(user => user.avatar).filter(src => src?.startsWith('cloud://')))]
 	const urls = new Map()

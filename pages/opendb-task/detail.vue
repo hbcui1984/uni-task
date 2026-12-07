@@ -313,7 +313,7 @@
 							</view>
 
 							<uni-file-picker v-model="files" limit="9" file-mediatype="all" return-type="array"
-								@success="uploadSuccess" @select="fileSelect" @delete="fileDel" class="file-picker">
+								@success="uploadSuccess" class="file-picker">
 								<button class="upload-btn">
 									<uni-icons type="plusempty" size="14" :color="skin.primary"></uni-icons>
 									<text>上传附件</text>
@@ -348,7 +348,7 @@
 								<input
 									type="text"
 									v-model="editTaskContent"
-									:placeholder="subTaskEditPlaceholder"
+									:placeholder="subTaskPlaceholder('保存')"
 									class="add-subtask-input"
 									:focus="true"
 									@confirm="saveSubTaskEdit"
@@ -437,7 +437,7 @@
 								ref="subTaskInput"
 								type="text"
 								v-model="subTaskForm.title"
-								:placeholder="subTaskCreatePlaceholder"
+								:placeholder="subTaskPlaceholder('创建')"
 								class="add-subtask-input"
 								:focus="subTaskInputFocus"
 								@confirm="addSubTask"
@@ -707,10 +707,13 @@
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
 	import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
 	import { enumConverter } from '@/js_sdk/validator/opendb-task.js'
-	import { formatDate, formatDateTime } from '@/utils/date.js'
+	import { formatDate } from '@/utils/date.js'
 	import { responsiveMixin } from '@/utils/responsive.js'
 	import { getCurrentUserId } from '@/utils/auth.js'
-	import { getAssigneeId, getAvatarColor, getTaskMemberOptions, getPriorityText, PRIORITY_OPTIONS } from '@/utils/task.js'
+	import {
+		getAssigneeId, getAttachmentExtension, getAvatarColor, getPriorityText,
+		getTaskMemberOptions, isImageAttachment, PRIORITY_OPTIONS
+	} from '@/utils/task.js'
 
 	const projectObj = uniCloud.importObject('project-co')
 	const taskObj = uniCloud.importObject('task-co')
@@ -805,19 +808,11 @@
 			},
 			// 图片附件
 			imageAttachments() {
-				const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
-				return this.attachments.filter(item => {
-					const ext = (item.extname || item.name?.split('.').pop() || '').toLowerCase()
-					return imageExts.includes(ext)
-				})
+				return this.attachments.filter(isImageAttachment)
 			},
 			// 非图片附件
 			nonImageAttachments() {
-				const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
-				return this.attachments.filter(item => {
-					const ext = (item.extname || item.name?.split('.').pop() || '').toLowerCase()
-					return !imageExts.includes(ext)
-				})
+				return this.attachments.filter(item => !isImageAttachment(item))
 			},
 			// 过滤后的成员列表（用于@提及）
 			filteredMembers() {
@@ -828,24 +823,6 @@
 				return this.members.filter(m =>
 					m.text.toLowerCase().includes(keyword)
 				)
-			},
-			subTaskEditPlaceholder() {
-				// #ifdef MP-WEIXIN
-				return '输入标题，回车保存'
-				// #endif
-				// #ifdef H5
-				return this.isWideScreen ? '输入标题，回车保存，Esc取消' : '输入标题，回车保存，点击空白处取消'
-				// #endif
-				return '输入标题，回车保存'
-			},
-			subTaskCreatePlaceholder() {
-				// #ifdef MP-WEIXIN
-				return '输入标题，回车创建'
-				// #endif
-				// #ifdef H5
-				return this.isWideScreen ? '输入标题，回车创建，Esc取消' : '输入标题，回车创建，点击空白处取消'
-				// #endif
-				return '输入标题，回车创建'
 			}
 		},
 		onLoad(e) {
@@ -876,6 +853,14 @@
 			getAssigneeId,
 			getAvatarColor,
 			getPriorityText,
+			subTaskPlaceholder(action) {
+				let hint = `输入标题，回车${action}`
+				// #ifdef H5
+				hint += this.isWideScreen ? '，Esc取消' : '，点击空白处取消'
+				// #endif
+				return hint
+			},
+
 			// 返回上一页
 			goBack() {
 				const pages = getCurrentPages()
@@ -951,14 +936,16 @@
 				})
 			},
 
+			ensureSavedSubTask(id) {
+				if (id && !id.startsWith('temp_')) return true
+				uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
+				return false
+			},
+
 			// 跳转到子任务详情（支持多级子任务）
 			goToSubTask(item) {
 				if (!item || !item._id) return
-				// 检查是否是临时ID（正在创建中）
-				if (item._id.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(item._id)) return
 				uni.navigateTo({
 					url: `/pages/opendb-task/detail?id=${item._id}&pid=${this.projectId}`
 				})
@@ -1255,7 +1242,7 @@
 
 			// 获取文件类型
 			getFileType(item) {
-				const ext = (item.extname || item.name?.split('.').pop() || '').toLowerCase()
+				const ext = getAttachmentExtension(item)
 
 				// PDF
 				if (ext === 'pdf') return 'pdf'
@@ -1318,12 +1305,6 @@
 				})
 			},
 
-			fileDel(e) {
-			},
-
-			fileSelect(e) {
-			},
-
 			openTaskMenu() {
 				uni.showActionSheet({
 					itemList: ['编辑任务', '删除任务'],
@@ -1363,9 +1344,6 @@
 						showCancel: false
 					})
 				})
-			},
-
-			bindAssigneeChange: function(e) {
 			},
 
 			formatDate,
@@ -1434,16 +1412,21 @@
 				}
 			},
 
-			async addComment() {
-				if (!this.comment.trim()) {
+			validateComment(content) {
+				if (!content.trim()) {
 					uni.showToast({ title: '请输入评论内容', icon: 'none' })
-					return
+					return false
 				}
 
-				if (this.comment.length > this.commentMaxLength) {
+				if (content.length > this.commentMaxLength) {
 					uni.showToast({ title: `评论不能超过${this.commentMaxLength}字`, icon: 'none' })
-					return
+					return false
 				}
+				return true
+			},
+
+			async addComment() {
+				if (!this.validateComment(this.comment)) return
 				uni.showLoading({})
 
 				try {
@@ -1556,11 +1539,7 @@
 			},
 
 			delSubTask(id) {
-				// 检查任务 ID 是否有效
-				if (!id || id.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(id)) return
 				uni.showModal({
 					title: '删除确认',
 					content: '确认删除此子任务吗？',
@@ -1598,11 +1577,7 @@
 
 			// 开始内联编辑子任务
 			startInlineEdit(id, title) {
-				// 检查任务 ID 是否有效
-				if (!id || id.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(id)) return
 				this.editingSubTaskId = id
 				this.editTaskId = id
 				this.editTaskContent = title
@@ -1651,11 +1626,7 @@
 			},
 
 			openTaskEditPopup(id, content) {
-				// 检查任务 ID 是否有效
-				if (!id || id.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(id)) return
 				this.editTaskId = id
 				this.editTaskContent = content
 				this.$refs['popup-task-edit'].open()
@@ -1709,11 +1680,7 @@
 			},
 
 			openAssignePopup(taskId, userId) {
-				// 检查任务 ID 是否有效
-				if (!taskId || taskId.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(taskId)) return
 				this.currentTaskId = taskId
 				this.currentTaskAssignee = userId
 				this.$refs['popup-assignee-set'].open()
@@ -1730,14 +1697,7 @@
 			},
 
 			async finish(task) {
-				// 检查任务 ID 是否有效
-				if (!task._id || task._id.startsWith('temp_')) {
-					uni.showToast({
-						title: '任务正在保存中，请稍后',
-						icon: 'none'
-					})
-					return
-				}
+				if (!this.ensureSavedSubTask(task._id)) return
 
 				const newStatus = task.status > 0 ? 0 : 2
 				const taskTitle = task.title
@@ -1787,10 +1747,7 @@
 			},
 
 			setSubTaskDeadline(taskId, value) {
-				if (!taskId || taskId.startsWith('temp_')) {
-					uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
-					return
-				}
+				if (!this.ensureSavedSubTask(taskId)) return
 				uniCloud.database().collection('opendb-task').doc(taskId).update({
 					deadline: new Date(value).getTime()
 				}).then(() => {
@@ -1811,15 +1768,7 @@
 			},
 
 			editComment() {
-				if (!this.editCommentContent.trim()) {
-					uni.showToast({ title: '请输入评论内容', icon: 'none' })
-					return
-				}
-
-				if (this.editCommentContent.length > this.commentMaxLength) {
-					uni.showToast({ title: `评论不能超过${this.commentMaxLength}字`, icon: 'none' })
-					return
-				}
+				if (!this.validateComment(this.editCommentContent)) return
 
 				uniCloud.database().collection('task-comments').doc(this.editCommentId).update({
 					content: this.editCommentContent

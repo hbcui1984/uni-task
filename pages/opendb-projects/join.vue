@@ -64,6 +64,10 @@
 <script>
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
 
+	function normalizeInviteCode(value) {
+		return value.replace(/\s+/g, '').toUpperCase()
+	}
+
 	export default {
 		components: {
 			CustomNavBar
@@ -81,13 +85,13 @@
 		onLoad(options) {
 			// 从URL参数获取邀请码
 			if (typeof options.code === 'string' && options.code) {
-				this.inviteCode = options.code.replace(/\s+/g, '').toUpperCase()
+				this.inviteCode = normalizeInviteCode(options.code)
 				this.checkInviteCode()
 			}
 		},
 		methods: {
 			handleInviteCodeInput(e) {
-				const value = (e.detail.value || '').replace(/\s+/g, '').toUpperCase()
+				const value = normalizeInviteCode(e.detail.value || '')
 				this.inviteCode = value
 				this.showInvitePlaceholder = !value
 			},

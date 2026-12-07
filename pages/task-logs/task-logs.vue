@@ -18,7 +18,7 @@
 			<view
 				class="filter-chip"
 				:class="{ 'filter-chip--active': selectedProjectId }"
-				@click="openProjectFilter"
+				@click="openFilterPicker('project')"
 			>
 				<text class="filter-chip__text">{{ selectedProjectLabel }}</text>
 				<uni-icons type="bottom" size="10" :color="selectedProjectId ? skin.primary : '#6c757d'"></uni-icons>
@@ -26,7 +26,7 @@
 			<view
 				class="filter-chip"
 				:class="{ 'filter-chip--active': selectedMemberId }"
-				@click="openMemberFilter"
+				@click="openFilterPicker('member')"
 			>
 				<text class="filter-chip__text">{{ selectedMemberLabel }}</text>
 				<uni-icons type="bottom" size="10" :color="selectedMemberId ? skin.primary : '#6c757d'"></uni-icons>
@@ -371,15 +371,8 @@
 				}
 			},
 
-			// 项目筛选胶囊点击
-			openProjectFilter() {
-				this.pickerType = 'project'
-				this.$refs['filter-picker'].open()
-			},
-
-			// 成员筛选胶囊点击
-			openMemberFilter() {
-				this.pickerType = 'member'
+			openFilterPicker(type) {
+				this.pickerType = type
 				this.$refs['filter-picker'].open()
 			},
 
@@ -390,25 +383,13 @@
 				} else {
 					this.selectedMemberId = item.value
 				}
-				this.$refs['filter-picker'].close()
+				this.closeFilterPicker()
 				this.loadLogs(true)
 			},
 
 			// 关闭筛选面板
 			closeFilterPicker() {
 				this.$refs['filter-picker'].close()
-			},
-
-			// 项目选择变更
-			handleProjectChange(value) {
-				this.selectedProjectId = value
-				this.loadLogs(true)
-			},
-
-			// 成员选择变更
-			handleMemberChange(value) {
-				this.selectedMemberId = value
-				this.loadLogs(true)
 			},
 
 			// 上拉加载更多

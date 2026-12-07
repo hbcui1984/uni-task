@@ -197,23 +197,12 @@
 		validator
 	} from '../../js_sdk/validator/opendb-projects.js';
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
-	import { formatDateTime } from '@/utils/date.js'
 	import { getAvatarText } from '@/utils/task.js'
 	import { responsiveMixin } from '@/utils/responsive.js'
-	import { getCurrentUserId, isProjectManager } from '@/utils/auth.js'
+	import { isProjectManager } from '@/utils/auth.js'
 
 	const db = uniCloud.database();
 	const dbCollectionName = 'opendb-projects';
-
-	function getValidator(fields) {
-		let result = {}
-		for (let key in validator) {
-			if (fields.indexOf(key) > -1) {
-				result[key] = validator[key]
-			}
-		}
-		return result
-	}
 
 	export default {
 		components: {
@@ -231,47 +220,27 @@
 					"members": [],
 					"managers": []
 				},
-				formOptions: {},
-				rules: {
-					...getValidator(["name", "description"])
-				},
 				projectStats: null,
 				memberList: [],
-				loading: false,
-				isManager: false, // 是否是项目管理员
-				currentUserId: '' // 当前用户ID
+				isManager: false // 是否是项目管理员
 			}
 		},
 		onLoad(e) {
-			const id = e.id
-			this.formDataId = id
-
-			// 获取当前用户ID
-			this.currentUserId = getCurrentUserId()
-
-			this.getDetail(id)
+			this.formDataId = e.id
+			this.getDetail(this.formDataId)
 		},
 		onReady() {
-			this.$refs.form.setRules(this.rules)
+			this.$refs.form.setRules({ name: validator.name })
 		},
 		methods: {
-			/**
-			 * 触发表单提交
-			 */
-			submit() {
+			async submit() {
 				uni.showLoading({
 					mask: true
 				})
-				this.$refs.form.submit().then((res) => {
-					this.submitForm(res)
-				}).catch((errors) => {
-					uni.hideLoading()
-				})
-			},
-
-			async submitForm(value) {
-				// 使用云对象提交数据（权限在云对象中校验）
 				try {
+					const value = await this.$refs.form.submit().catch(() => null)
+					if (!value) return
+
 					const projectCo = uniCloud.importObject('project-co')
 					const res = await projectCo.updateProject(this.formDataId, value)
 					if (res.errCode && res.errCode !== 0) {
@@ -629,11 +598,6 @@
 					}
 				})
 			},
-
-			/**
-			 * 格式化日期
-			 */
-			formatDate: formatDateTime,
 
 			/**
 			 * 获取头像文字

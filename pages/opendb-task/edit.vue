@@ -38,16 +38,6 @@
 	const db = uniCloud.database();
 	const dbCollectionName = 'opendb-task';
 
-	function getValidator(fields) {
-		let result = {}
-		for (let key in validator) {
-			if (fields.indexOf(key) > -1) {
-				result[key] = validator[key]
-			}
-		}
-		return result
-	}
-
 	export default {
 		mixins: [responsiveMixin],
 		data() {
@@ -57,9 +47,10 @@
 					"content": "",
 					// "assignee": ""
 				},
-				formOptions: {},
 				rules: {
-					...getValidator(["title", "content", "assignee"])
+					title: validator.title,
+					content: validator.content,
+					assignee: validator.assignee
 				}
 			}
 		},

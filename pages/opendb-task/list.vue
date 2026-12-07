@@ -141,11 +141,11 @@
 
 		<!-- 底部快捷链接 -->
 		<view class="bottom-links">
-			<view class="workspace-list-link bottom-link" @click="goToArchivedGroups">
+			<view class="workspace-list-link bottom-link" @click="openTaskHistory('list-archived')">
 				<uni-icons type="folder" size="16" color="#6c757d"></uni-icons>
 				<text>已归档清单</text>
 			</view>
-			<view class="workspace-list-link bottom-link" @click="goToCompletedTasks">
+			<view class="workspace-list-link bottom-link" @click="openTaskHistory('list-done')">
 				<uni-icons type="checkmarkempty" size="16" :color="skin.primary"></uni-icons>
 				<text>已完成任务</text>
 			</view>
@@ -1036,17 +1036,9 @@
 				})
 			},
 
-			// 跳转到已完成任务列表
-			goToCompletedTasks() {
+			openTaskHistory(page) {
 				uni.navigateTo({
-					url: `/pages/opendb-task/list-done?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
-				})
-			},
-
-			// 跳转到已归档分组列表
-			goToArchivedGroups() {
-				uni.navigateTo({
-					url: `/pages/opendb-task/list-archived?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
+					url: `/pages/opendb-task/${page}?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
 				})
 			},
 

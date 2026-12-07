@@ -499,23 +499,9 @@ export default {
 		 */
 		updateLocalTask(taskId, updates) {
 			for (const project of this.projectList) {
-				// 查找未分组任务
-				for (const task of project.ungroupedTasks || []) {
-					if (task._id === taskId) {
-						Object.assign(task, updates)
-						return true
-					}
-					// 查找子任务
-					for (const child of task.children || []) {
-						if (child._id === taskId) {
-							Object.assign(child, updates)
-							return true
-						}
-					}
-				}
-				// 查找分组任务
-				for (const group of project.groups || []) {
-					for (const task of group.tasks || []) {
+				const taskLists = [project.ungroupedTasks, ...(project.groups || []).map(group => group.tasks)]
+				for (const tasks of taskLists) {
+					for (const task of tasks || []) {
 						if (task._id === taskId) {
 							Object.assign(task, updates)
 							return true

@@ -132,12 +132,6 @@
 				groupTasksLoading: false
 			}
 		},
-		computed: {
-			backUrl() {
-				if (!this.project_id || !this.project_name) return ''
-				return `/pages/opendb-task/list?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
-			}
-		},
 		onLoad(event) {
 			this.project_id = event.id || ''
 			this.project_name = decodeURIComponent(event.name || '')
