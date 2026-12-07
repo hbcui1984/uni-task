@@ -13,7 +13,7 @@
  *
  * 权限说明：
  * - 所有接口需要登录（通过 _before 钩子验证 token）
- * - 日志查询仅返回用户有权限访问的项目数据
+ * - getAllLogs 按调用者的项目成员身份限定动态列表范围
  *
  * @module task-logs-co
  * @see https://uniapp.dcloud.net.cn/uniCloud/cloud-obj
@@ -21,6 +21,7 @@
 const uniIdCommon = require('uni-id-common')
 
 async function buildNameMapByIds(db, collectionName, ids, fieldName, fallback = '') {
+	// 同一页可能多次引用同一个用户或项目，去重后批量补全展示名称。
 	const uniqueIds = Array.from(new Set((ids || []).filter(Boolean)))
 	if (!uniqueIds.length) {
 		return {}
@@ -117,6 +118,7 @@ module.exports = {
 		const dbCmd = db.command
 
 		try {
+			// 先以登录用户的项目身份确定查询范围，再应用页面筛选条件。
 			const projectRes = await db.collection('opendb-projects')
 				.where(dbCmd.or([
 					{ members: dbCmd.all([this.userInfo.uid]) },
@@ -181,6 +183,7 @@ module.exports = {
 				.get()
 
 			const list = await enrichLogs(db, queryResult.data || [], true)
+			// 总数与列表使用同一组条件，页面据此判断是否还有下一页。
 			const countResult = await collection.where(matchCondition).count()
 
 			return {

@@ -248,6 +248,7 @@
 			this.loadLogs(true)
 		},
 		onUnload() {
+			// 离开页面时让在途请求失效，避免回包更新已卸载的页面。
 			this.logRequestId++
 		},
 		methods: {
@@ -262,13 +263,14 @@
 			async loadLogs(clear = false) {
 				if (!clear && (this.loading || (this.page > 0 && this.logs.length >= this.total))) return
 
-				// 刷新或筛选时用新请求替代进行中的查询。
+				// 刷新或切换筛选时递增序号，只允许最新请求写回数据和结束加载。
 				const requestId = ++this.logRequestId
 				if (clear) {
 					this.page = 0
 					this.logs = []
 					this.total = 0
 				}
+				// page 记录最后一次成功加载的页，失败后用同一页号重试。
 				const nextPage = this.page + 1
 
 				this.loading = true
