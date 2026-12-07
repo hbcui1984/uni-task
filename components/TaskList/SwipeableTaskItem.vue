@@ -72,20 +72,31 @@
 	</view>
 </template>
 
-<script>
-import { isMobile } from '@/utils/responsive.js'
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { TaskRow } from '@/common/task-types'
+import { isMobile } from '@/utils/responsive'
 
-export default {
+type SwipeTask = Pick<TaskRow, '_id' | 'status' | 'title' | 'deadline' | 'priority'>
+type SwipeTouchEvent = { touches: ArrayLike<Pick<Touch, 'clientX' | 'clientY'>> }
+
+export default defineComponent({
 	name: 'SwipeableTaskItem',
 	props: {
 		task: {
-			type: Object,
+			type: Object as PropType<SwipeTask>,
 			required: true
 		},
 		threshold: {
 			type: Number,
 			default: 60
 		}
+	},
+	emits: {
+		click: (_task: SwipeTask) => true,
+		finish: (_taskId: string) => true,
+		edit: (_taskId: string) => true,
+		delete: (_taskId: string) => true
 	},
 	data() {
 		return {
@@ -97,27 +108,27 @@ export default {
 		}
 	},
 	computed: {
-		isMobileDevice() {
+		isMobileDevice(): boolean {
 			return isMobile()
 		},
-		isOverdue() {
+		isOverdue(): boolean {
 			if (!this.task.deadline) return false
 			return new Date(this.task.deadline) < new Date()
 		},
-		formattedDeadline() {
+		formattedDeadline(): string {
 			if (!this.task.deadline) return ''
 			const date = new Date(this.task.deadline)
 			const month = date.getMonth() + 1
 			const day = date.getDate()
 			return `${month}月${day}日`
 		},
-		priorityText() {
+		priorityText(): string {
 			const priorityMap = ['较低', '普通', '较高', '最高']
-			return priorityMap[this.task.priority] || '普通'
+			return priorityMap[this.task.priority ?? 1] || '普通'
 		}
 	},
 	methods: {
-		onTouchStart(e) {
+		onTouchStart(e: SwipeTouchEvent): void {
 			if (!this.isMobileDevice) return
 			const touch = e.touches[0]
 			this.startX = touch.clientX
@@ -125,7 +136,7 @@ export default {
 			this.isMoving = false
 		},
 
-		onTouchMove(e) {
+		onTouchMove(e: SwipeTouchEvent): void {
 			if (!this.isMobileDevice) return
 			const touch = e.touches[0]
 			const deltaX = touch.clientX - this.startX
@@ -145,7 +156,7 @@ export default {
 			}
 		},
 
-		onTouchEnd() {
+		onTouchEnd(): void {
 			if (!this.isMobileDevice) return
 			// 判断是否超过阈值
 			if (Math.abs(this.offsetX) > this.threshold) {
@@ -157,11 +168,11 @@ export default {
 			}
 		},
 
-		resetSwipe() {
+		resetSwipe(): void {
 			this.offsetX = 0
 		},
 
-		handleClick() {
+		handleClick(): void {
 			if (this.isMoving || this.offsetX !== 0) {
 				this.resetSwipe()
 				return
@@ -169,22 +180,22 @@ export default {
 			this.$emit('click', this.task)
 		},
 
-		handleComplete() {
+		handleComplete(): void {
 			this.resetSwipe()
 			this.$emit('finish', this.task._id)
 		},
 
-		handleEdit() {
+		handleEdit(): void {
 			this.resetSwipe()
 			this.$emit('edit', this.task._id)
 		},
 
-		handleDelete() {
+		handleDelete(): void {
 			this.resetSwipe()
 			this.$emit('delete', this.task._id)
 		}
 	}
-}
+})
 </script>
 
 <style lang="scss" scoped>

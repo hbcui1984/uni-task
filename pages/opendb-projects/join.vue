@@ -61,14 +61,17 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
+	import type { InviteProject, ProjectApi } from '@/common/project-api'
+	import type { ValueEvent } from '@/common/task-types'
 
-	function normalizeInviteCode(value) {
+	function normalizeInviteCode(value: string) {
 		return value.replace(/\s+/g, '').toUpperCase()
 	}
 
-	export default {
+	export default defineComponent({
 		components: {
 			CustomNavBar
 		},
@@ -76,7 +79,7 @@
 			return {
 				inviteCode: '',
 				showInvitePlaceholder: true,
-				projectInfo: null,
+				projectInfo: null as InviteProject | null,
 				alreadyMember: false,
 				checking: false,
 				joining: false
@@ -90,7 +93,8 @@
 			}
 		},
 		methods: {
-			handleInviteCodeInput(e) {
+			handleInviteCodeInput(e: Event | ValueEvent<string>) {
+				if (!('detail' in e)) return
 				const value = normalizeInviteCode(e.detail.value || '')
 				this.inviteCode = value
 				this.showInvitePlaceholder = !value
@@ -118,10 +122,10 @@
 				this.checking = true
 
 				try {
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = await projectCo.getInviteProject(code)
 					if (this.inviteCode !== code) return
-					if (result.errCode) throw result
+					if (result.errCode !== 0) throw result
 					this.projectInfo = result.data
 					this.alreadyMember = Boolean(result.data.role)
 					if (this.alreadyMember) {
@@ -146,9 +150,9 @@
 				this.joining = true
 
 				try {
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = await projectCo.joinByInviteCode(this.inviteCode, this.projectInfo._id)
-					if (result.errCode) throw result
+					if (result.errCode !== 0) throw result
 					const { _id, name } = result.data
 					uni.$emit('refresh-projects')
 
@@ -174,7 +178,7 @@
 				}
 			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

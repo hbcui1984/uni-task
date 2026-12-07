@@ -20,7 +20,7 @@
 			</view>
 			<button @click="addProject" class="workspace-action uni-button">新建项目</button>
 		</view>
-		<unicloud-db ref="udb" v-slot:default="{data, loading, error}" collection="opendb-projects"
+		<unicloud-db ref="udb" v-slot:default="{data, loading, error}: ProjectListSlot" collection="opendb-projects"
 			where="(managers==$cloudEnv_uid || members==$cloudEnv_uid) && archived != true"
 			field="_id,name,cover,description">
 			<view v-if="error" class="error-message">{{error.message}}</view>
@@ -48,9 +48,13 @@
 	</view>
 </template>
 
-<script>
-	import { tabBarSkin } from '@/common/tabbar-theme.js'
-	export default {
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import { tabBarSkin } from '@/common/tabbar-theme'
+	import type { ProjectListSlot } from '@/common/project-api'
+	import type { DatabaseListHandle } from '@/common/task-types'
+
+	export default defineComponent({
 		mixins: [tabBarSkin],
 		onPullDownRefresh() {
 			this.reloadProjects(() => uni.stopPullDownRefresh())
@@ -62,10 +66,11 @@
 			uni.$off('refresh-projects', this.reloadProjects)
 		},
 		methods: {
-			reloadProjects(callback) {
-				this.$refs.udb?.loadData({ clear: true }, callback)
+			reloadProjects(callback?: () => void) {
+				const udb = this.$refs.udb as DatabaseListHandle | undefined
+				udb?.loadData({ clear: true }, callback)
 			},
-			handleItemClick(id, name) {
+			handleItemClick(id: string, name: string) {
 				uni.navigateTo({
 					url: '/pages/opendb-task/list?id=' + id + "&name=" + name
 				})
@@ -94,7 +99,7 @@
 				})
 			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

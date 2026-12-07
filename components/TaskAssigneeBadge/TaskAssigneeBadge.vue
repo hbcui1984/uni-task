@@ -1,27 +1,44 @@
 <template>
 	<view class="assignee" :title="label" :aria-label="'负责人：' + label" @click.stop="$emit('click')">
 		<image v-if="person && person.avatar && person.avatar !== failedAvatar" :key="person.avatar" class="assignee-avatar-small"
-			:src="person.avatar" mode="aspectFill" @error="failedAvatar = person.avatar" />
+			:src="person.avatar" mode="aspectFill" @error="handleAvatarError" />
 		<text v-else-if="person" class="assignee-avatar-small assignee-initial"
 			:style="{ backgroundColor: person.color }">{{ person.initial }}</text>
 		<uni-icons v-else type="person" size="14" :color="skin.primary" />
 	</view>
 </template>
 
-<script>
-	import { getAssigneeId, getAvatarColor } from '@/utils/task.js'
+<script lang="ts">
+	import { defineComponent, type PropType } from 'vue'
+	import type { Assignee, MemberOption, TaskUser } from '@/common/task-types'
+	import { getAssigneeId, getAvatarColor } from '@/utils/task'
 
-	export default {
+	type DisplayUser = TaskUser & {
+		realname?: string
+		real_name?: string
+		username?: string
+		mobile?: string
+	}
+	export type TaskAssignee = Exclude<Assignee, TaskUser[]> | DisplayUser[]
+
+	interface AssigneeDisplay {
+		name: string
+		avatar: string | undefined
+		initial: string
+		color: string
+	}
+
+	export default defineComponent({
 		props: {
-			assignee: { type: [Array, String], default: null },
-			members: { type: Array, required: true }
+			assignee: { type: [Array, String] as PropType<TaskAssignee>, default: null },
+			members: { type: Array as PropType<MemberOption[]>, required: true }
 		},
-		emits: ['click'],
+		emits: { click: () => true },
 		data() {
 			return { failedAvatar: '' }
 		},
 		computed: {
-			person() {
+			person(): AssigneeDisplay | null {
 				const id = getAssigneeId(this.assignee)
 				if (!id) return null
 				const user = Array.isArray(this.assignee) ? this.assignee[0] : null
@@ -34,11 +51,17 @@
 					color: getAvatarColor(name)
 				}
 			},
-			label() {
+			label(): string {
 				return this.person?.name || '未分配'
 			}
+		},
+		methods: {
+			handleAvatarError(): void {
+				const avatar = this.person?.avatar
+				if (avatar) this.failedAvatar = avatar
+			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

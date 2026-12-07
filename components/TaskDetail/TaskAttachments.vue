@@ -40,31 +40,52 @@
 	</view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { TaskAttachment } from '@/common/task-types'
+
+type PickerFile = TaskAttachment & {
+	fileType?: string
+	image?: { width?: number; height?: number; location?: string }
+	uuid?: number
+	status?: 'ready' | 'success' | 'error'
+	cloudPath?: string
+}
+
+type FilePickerResult<T extends PickerFile = PickerFile> = { tempFiles: T[]; tempFilePaths: string[] }
+type FilePickerDelete = { index: number; tempFile: PickerFile; tempFilePath: string | undefined }
+
+export default defineComponent({
 	name: 'TaskAttachments',
 	props: {
 		attachments: {
-			type: Array,
+			type: Array as PropType<TaskAttachment[]>,
 			default: () => []
 		}
 	},
+	emits: {
+		download: (_item: TaskAttachment) => true,
+		delete: (_change: { item: TaskAttachment; index: number }) => true,
+		'upload-success': (_result: FilePickerResult) => true,
+		'file-select': (_result: FilePickerResult<PickerFile & { file: unknown }>) => true,
+		'file-delete': (_result: FilePickerDelete) => true
+	},
 	data() {
 		return {
-			files: []
+			files: [] as PickerFile[]
 		}
 	},
 	methods: {
-		downloadFile(item) {
+		downloadFile(item: TaskAttachment): void {
 			// #ifdef H5
 			const link = document.createElement('a')
-			link.href = item.url
-			link.download = item.name
+			link.href = String(item.url)
+			link.download = String(item.name)
 			link.click()
 			// #endif
 			this.$emit('download', item)
 		},
-		deleteFile(item, index) {
+		deleteFile(item: TaskAttachment, index: number): void {
 			uni.showModal({
 				title: '确认删除',
 				content: `确定要删除附件"${item.name}"吗？`,
@@ -75,17 +96,17 @@ export default {
 				}
 			})
 		},
-		handleUploadSuccess(e) {
+		handleUploadSuccess(e: FilePickerResult): void {
 			this.$emit('upload-success', e)
 		},
-		handleFileSelect(e) {
+		handleFileSelect(e: FilePickerResult<PickerFile & { file: unknown }>): void {
 			this.$emit('file-select', e)
 		},
-		handleFileDelete(e) {
+		handleFileDelete(e: FilePickerDelete): void {
 			this.$emit('file-delete', e)
 		}
 	}
-}
+})
 </script>
 
 <style scoped>

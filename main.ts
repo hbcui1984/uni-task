@@ -1,10 +1,8 @@
-import App from './App'
+import { createSSRApp } from 'vue'
+import App from './App.vue'
 import store from './store'
-import { skinMixin } from './common/theme.js'
-import {initUniIdPageStore} from './js_sdk/uni-id-pages/store.js'
-
-// #ifdef VUE3
-import {createSSRApp} from 'vue'
+import { skinMixin } from './common/theme'
+import { initUniIdPageStore } from './js_sdk/uni-id-pages/store'
 
 export function createApp() {
 	// #ifdef H5
@@ -18,6 +16,5 @@ export function createApp() {
 	app.use(store)
 	app.mixin(skinMixin)
 	initUniIdPageStore(app)
-	return {app}
+	return { app }
 }
-// #endif

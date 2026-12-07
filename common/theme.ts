@@ -167,7 +167,27 @@ const theme = {
 
 export default theme
 
-export const skins = {
+export type SkinName = 'default' | 'blue'
+
+export interface Skin {
+	label: string
+	primary: string
+	light: string
+	lighter: string
+	dark: string
+	darker: string
+	hover: string
+	active: string
+	soft: string
+	faint: string
+	mist?: string
+	wash?: string
+	ink?: string
+	emphasis?: string
+	softHover?: string
+}
+
+export const skins: Record<SkinName, Skin> = {
 	default: {
 		label: 'Vue 绿',
 		primary: theme.colors.primary, light: theme.colors.primaryLight, lighter: theme.colors.primaryLighter,
@@ -182,15 +202,15 @@ export const skins = {
 	}
 }
 
-export function normalizeSkin(name) {
-	return Object.prototype.hasOwnProperty.call(skins, name) ? name : 'default'
+export function normalizeSkin(name: unknown): SkinName {
+	return name === 'blue' ? name : 'default'
 }
 
-function rgb(hex) {
-	return hex.slice(1).match(/../g).map(value => parseInt(value, 16)).join(', ')
+function rgb(hex: string) {
+	return (hex.slice(1).match(/../g) || []).map(value => parseInt(value, 16)).join(', ')
 }
 
-function variables(skin) {
+function variables(skin: Skin) {
 	return {
 		'--color-primary': skin.primary, '--color-primary-light': skin.light, '--color-primary-lighter': skin.lighter,
 		'--color-primary-dark': skin.dark, '--color-primary-darker': skin.darker,
@@ -207,24 +227,23 @@ function variables(skin) {
 	}
 }
 
-export const skinVariables = {}
-const pageStyles = {}
-for (const [name, skin] of Object.entries(skins)) {
-	const values = variables(skin)
-	skinVariables[name] = values
-	pageStyles[name] = Object.entries(values).map(([key, value]) => `${key}:${value}`).join(';')
+export const skinVariables = { default: variables(skins.default), blue: variables(skins.blue) }
+const pageStyles = { default: toStyle(skinVariables.default), blue: toStyle(skinVariables.blue) }
+
+function toStyle(values: Record<string, string>) {
+	return Object.entries(values).map(([key, value]) => `${key}:${value}`).join(';')
 }
 
 export const skinMixin = {
 	computed: {
-		skin() { return skins[this.$store.state.app.theme] },
-		skinStyle() {
+		skin(this: { $store: { state: { app: { theme: SkinName } } } }): Skin {
+			return skins[this.$store.state.app.theme]
+		},
+		skinStyle(this: { $store: { state: { app: { theme: SkinName } } } }): string {
 			// #ifdef H5
 			return ''
 			// #endif
-			// #ifndef H5
 			return pageStyles[this.$store.state.app.theme]
-			// #endif
 		}
 	}
 }
@@ -234,7 +253,7 @@ export const skinMixin = {
  * @param {string} color - 颜色值
  * @param {number} opacity - 透明度 0-1
  */
-export function getColorWithOpacity(color, opacity) {
+export function getColorWithOpacity(color: string, opacity: number) {
 	// 简单实现，实际项目中可以使用更完善的颜色处理库
 	const hex = color.replace('#', '')
 	const r = parseInt(hex.substring(0, 2), 16)
@@ -249,6 +268,6 @@ export function getColorWithOpacity(color, opacity) {
  * @param {string} color2 - 结束颜色
  * @param {string} direction - 方向
  */
-export function getGradient(color1, color2, direction = 'to right') {
+export function getGradient(color1: string, color2: string, direction = 'to right') {
 	return `linear-gradient(${direction}, ${color1}, ${color2})`
 }

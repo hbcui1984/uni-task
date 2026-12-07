@@ -7,7 +7,7 @@
  * - 支持添加附件
  * - 创建成功后返回任务列表
  *
- * 路由：/pages/opendb-task/add?pid={projectId}
+ * 路由：/pages/opendb-task/add?project_id={projectId}&group_id={groupId}
 -->
 <template>
 	<view class="task-add-page" :style="skinStyle">
@@ -29,7 +29,7 @@
 						<uni-forms-item name="content" label="任务描述">
 							<textarea
 								placeholder="输入任务详细描述（选填）"
-								@input="binddata('content', $event.detail.value)"
+								@input="bindContentInput"
 								class="textarea-input"
 								:value="formData.content"
 								trim="right"
@@ -106,7 +106,7 @@
 								v-for="(item, index) in imageAttachments"
 								:key="'img-' + index"
 								class="image-attachment-item"
-								@click="previewImage(item.url, index)"
+								@click="previewImage(index)"
 							>
 								<image :src="item.url" mode="aspectFill" class="image-thumbnail"></image>
 								<view class="image-overlay">
@@ -158,48 +158,60 @@
 	</view>
 </template>
 
-<script>
-import {
-	validator
-} from '../../js_sdk/validator/opendb-task.js';
-import { responsiveMixin } from '@/utils/responsive.js'
-import { isImageAttachment, PRIORITY_OPTIONS } from '@/utils/task.js'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { FormHandle, MemberOption, ProjectRow, TaskAttachment, TaskGroup, TaskRow, TaskUser, ValueEvent } from '@/common/task-types'
+import { validator } from '@/js_sdk/validator/opendb-task'
+import { responsiveMixin } from '@/utils/responsive'
+import { isImageAttachment, PRIORITY_OPTIONS } from '@/utils/task'
+
+type TaskCreateFields = Pick<TaskRow, 'title' | 'content'> & { group_id?: string }
+type TaskCreateForm = TaskCreateFields & {
+	project_id: string | undefined
+	content: string
+	assignee: string
+	priority: number
+}
+type TaskCreatePayload = TaskCreateFields & Pick<TaskCreateForm, 'project_id'> & {
+	assignee?: string
+	priority?: number
+	deadline?: number
+	attachments?: TaskAttachment[]
+}
+type UploadedAttachment = TaskAttachment & { fileID: string; url: string }
+type FilePickerSuccess = { tempFiles: UploadedAttachment[]; tempFilePaths: string[] }
 
 const db = uniCloud.database();
 const dbCollectionName = 'opendb-task';
 
-function getDate(type) {
+function getDate(type: 'start' | 'end'): string {
 	const date = new Date();
 
 	let year = date.getFullYear();
-	let month = date.getMonth() + 1;
-	let day = date.getDate();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
 
 	if (type === 'start') {
 		year = year - 3;
 	} else if (type === 'end') {
 		year = year + 10;
 	}
-	month = month > 9 ? month : '0' + month;
-	day = day > 9 ? day : '0' + day;
-
 	return `${year}-${month}-${day}`;
 }
 
-export default {
+export default defineComponent({
 	mixins: [responsiveMixin],
 	data() {
+		const formData: TaskCreateForm = {
+			project_id: '',
+			group_id: '',
+			title: '',
+			content: '',
+			assignee: '',
+			priority: 1
+		}
 		return {
-			formData: {
-				"project_id": '',
-				"group_id": '',
-				"title": "",
-				"content": "",
-				"assignee": "",
-				"priority": 1,
-				"deadline": "",
-				"attachments": []
-			},
+			formData,
 			priorityOptions: PRIORITY_OPTIONS,
 			date: '',
 			startDate: getDate('start'),
@@ -208,11 +220,11 @@ export default {
 				project_id: validator.project_id,
 				title: validator.title
 			},
-			groupOptions: [],
-			memberOptions: [],
+			groupOptions: [] as Pick<MemberOption, 'value' | 'text'>[],
+			memberOptions: [] as MemberOption[],
 			loading: false,
-			attachments: [],
-			files: []
+			attachments: [] as UploadedAttachment[],
+			files: [] as TaskAttachment | [] | null
 		}
 	},
 	computed: {
@@ -226,9 +238,10 @@ export default {
 		}
 	},
 	onReady() {
-		this.$refs.form.setRules(this.rules)
+		const form = this.$refs.form as FormHandle<TaskCreateFields> | undefined
+		form?.setRules(this.rules)
 	},
-	async onLoad(event) {
+	async onLoad(event: { project_id?: string; group_id?: string }) {
 		this.formData.project_id = event.project_id
 		this.formData.group_id = event.group_id
 
@@ -236,21 +249,26 @@ export default {
 		await this.loadGroupsAndMembers(event.project_id)
 	},
 	methods: {
-		binddata(name, value) {
-			this.formData[name] = value
+		bindContentInput(event: Event | ValueEvent<string>): void {
+			if ('detail' in event && typeof event.detail?.value === 'string') {
+				this.formData.content = event.detail.value
+			}
 		},
 
 		/**
 		 * 预加载分组和成员数据
 		 */
-		async loadGroupsAndMembers(projectId) {
+		async loadGroupsAndMembers(projectId: string | undefined): Promise<void> {
 			if (!projectId) return
 
 			this.loading = true
 
 			try {
 				// 并行加载分组和成员数据
-				const [groupsResult, membersResult] = await Promise.all([
+				const [groupsResult, membersResult]: [
+					{ result: { data: Pick<TaskGroup, '_id' | 'name'>[] } },
+					{ result: { data: Pick<ProjectRow, 'members' | 'managers'>[] } }
+				] = await Promise.all([
 					// 加载任务分组
 					db.collection('task-group')
 						.where(`project_id == '${projectId}'`)
@@ -278,7 +296,7 @@ export default {
 					if (memberIds.length > 0) {
 						// 获取成员详细信息
 						const dbCmd = db.command
-						const usersResult = await db.collection('uni-id-users')
+						const usersResult: { result: { data: Pick<TaskUser, '_id' | 'nickname'>[] } } = await db.collection('uni-id-users')
 							.where({
 								_id: dbCmd.in(memberIds)
 							})
@@ -305,7 +323,7 @@ export default {
 		/**
 		 * 图片预览
 		 */
-		previewImage(url, index) {
+		previewImage(index: number): void {
 			const imageUrls = this.imageAttachments.map(item => item.url)
 			uni.previewImage({
 				current: index,
@@ -316,7 +334,7 @@ export default {
 		/**
 		 * 删除附件
 		 */
-		delFile(index) {
+		delFile(index: number): void {
 			uni.showModal({
 				title: '删除确认',
 				content: '确认删除此附件吗？',
@@ -336,7 +354,7 @@ export default {
 		/**
 		 * 文件上传成功
 		 */
-		uploadSuccess(e) {
+		uploadSuccess(e: FilePickerSuccess): void {
 			e.tempFiles.forEach(file => {
 				const {extname, name, path, size, fileID} = file;
 				this.attachments.push({
@@ -354,36 +372,37 @@ export default {
 		/**
 		 * 触发表单提交
 		 */
-		submit() {
+		submit(): void {
+			const form = this.$refs.form as FormHandle<TaskCreateFields> | undefined
+			if (!form) return
 			uni.showLoading({
 				mask: true
 			})
-			this.$refs.form.submit().then((res) => {
+			form.submit().then((res) => {
 				this.submitForm(res)
-			}).catch((errors) => {
+			}).catch(() => {
 				uni.hideLoading()
 			})
 		},
 
-		submitForm(value) {
-
+		submitForm(value: TaskCreateFields): void {
 			// 添加不在 uni-forms-item 中的字段到提交数据
-			value.project_id = this.formData.project_id
+			const payload: TaskCreatePayload = { ...value, project_id: this.formData.project_id }
 			if (this.formData.assignee) {
-				value.assignee = this.formData.assignee
+				payload.assignee = this.formData.assignee
 			}
 			if (this.formData.priority !== undefined) {
-				value.priority = this.formData.priority
+				payload.priority = this.formData.priority
 			}
 			if (this.attachments.length > 0) {
-				value.attachments = this.attachments
+				payload.attachments = this.attachments
 			}
 			if (this.date) {
-				value.deadline = new Date(this.date).getTime()
+				payload.deadline = new Date(this.date).getTime()
 			}
 
 			// 使用 clientDB 提交数据
-			db.collection(dbCollectionName).add(value).then((res) => {
+			db.collection(dbCollectionName).add(payload).then(() => {
 				uni.showToast({
 					icon: 'success',
 					title: '新增成功'
@@ -404,7 +423,7 @@ export default {
 						}
 					})
 				}, 500)
-			}).catch((err) => {
+			}).catch((err: { message?: string }) => {
 				uni.showModal({
 					content: err.message || '请求服务失败',
 					showCancel: false
@@ -414,15 +433,8 @@ export default {
 			})
 		},
 
-		bindDateChange: function(e) {
+		bindDateChange(e: ValueEvent<string>): void {
 			this.date = e.detail.value
-		},
-
-		/**
-		 * 优先级发生变化
-		 */
-		bindPriorityChange: function(e) {
-			this.formData.priority = parseInt(e.detail.value)
 		},
 
 		/**
@@ -432,7 +444,7 @@ export default {
 			uni.navigateBack()
 		}
 	}
-}
+})
 </script>
 
 <style lang="scss" scoped>

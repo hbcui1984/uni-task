@@ -84,15 +84,12 @@
 	</view>
 </template>
 
-<script>
-	import {
-		mapState,
-		mapActions
-	} from 'vuex'
-
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import type { PopupHandle } from '@/common/task-types'
 	import errorLog from '@/windows/components/error-log.vue'
 
-	export default {
+	export default defineComponent({
 		components: {
 			errorLog
 		},
@@ -116,13 +113,14 @@
 			}
 		},
 		computed: {
-			...mapState('app', ['appName', 'routes']),
-			...mapState('error', ['logs']),
+			appName() { return this.$store.state.app.appName },
+			routes() { return this.$store.state.app.routes },
+			logs() { return this.$store.state.error.logs },
 			userInfo() {
 				return this.$uniIdPagesStore.store.userInfo
 			}
 		},
-		mounted() {
+		mounted(): void {
 			// #ifdef MP
 			let menuButtonInfo = uni.getMenuButtonBoundingClientRect()
 			this.mpCapsule = menuButtonInfo.width
@@ -134,38 +132,43 @@
 			// 监听路由变化
 			uni.$on('routeChange', this.updateCurrentPath)
 		},
-		beforeDestroy() {
+		beforeUnmount(): void {
 			uni.$off('routeChange', this.updateCurrentPath)
 		},
 		methods: {
-			...mapActions('app', ['toggleTheme']),
-			showErrorLogs() {
+			toggleTheme(): Promise<void> {
+				return this.$store.dispatch('app/toggleTheme')
+			},
+			showErrorLogs(): void {
 				if (this.popupMenuOpened) {
 					this.popupMenuOpened = false
 				}
-				this.$refs.errorLogsPopup.open()
+				const popup = this.$refs.errorLogsPopup as PopupHandle
+				popup.open()
 			},
-			showPasswordPopup() {
+			showPasswordPopup(): void {
 				if (this.popupMenuOpened) {
 					this.popupMenuOpened = false
 				}
-				this.$refs.passwordPopup.open()
+				const popup = this.$refs.passwordPopup as PopupHandle | undefined
+				popup?.open()
 			},
-			logout() {
+			logout(): void {
 				this.popupMenuOpened = false
-				this.$uniIdPagesStore.mutations.logout()
+				const loginStore = this.$uniIdPagesStore
+				loginStore.mutations.logout()
 			},
-			toggleSidebar() {
+			toggleSidebar(): void {
 				if (!this.showLeftWindow) {
-					uni.showLeftWindow()
+					uni.showLeftWindow({})
 				} else {
-					uni.hideLeftWindow()
+					uni.hideLeftWindow({})
 				}
 			},
-			togglePopupMenu() {
+			togglePopupMenu(): void {
 				this.popupMenuOpened = !this.popupMenuOpened
 			},
-			changePassword() {
+			changePassword(): void {
 				uni.navigateTo({
 					url: '/uni_modules/uni-id-pages/pages/userinfo/change_pwd/change_pwd',
 					complete: () => {
@@ -173,19 +176,19 @@
 					}
 				})
 			},
-			linkTo() {
+			linkTo(): void {
 				uni.reLaunch({
 					url: '/'
 				})
 			},
-			updateCurrentPath() {
+			updateCurrentPath(): void {
 				const pages = getCurrentPages()
 				if (pages.length > 0) {
 					const currentPage = pages[pages.length - 1]
 					this.currentPath = '/' + currentPage.route
 				}
 			},
-			navTo(path) {
+			navTo(path: string): void {
 				// TabBar 页面需要使用 switchTab
 				const tabBarPages = [
 					'/pages/opendb-projects/list',
@@ -211,7 +214,7 @@
 				}
 			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss">

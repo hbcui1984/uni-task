@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import {
 		mapActions,
 		mapMutations
@@ -8,16 +9,16 @@
 	} from './package.json'
 	import {
 		uniAdminCacheKey
-	} from './store/constants.js'
-	import uploadFileForExtStorage from "@/js_sdk/ext-storage/uploadFileForExtStorage.js"
-	export default {
+	} from './store/constants'
+	import uploadFileForExtStorage from '@/js_sdk/ext-storage/uploadFileForExtStorage'
+	export default defineComponent({
 		methods: {
 			...mapMutations('app', ['SET_THEME']),
 			...mapActions({
 				init: 'app/init'
 			})
 		},
-		onPageNotFound(msg) {
+		onPageNotFound() {
 			uni.redirectTo({
 				url: '/pages/error/404'
 			})
@@ -64,7 +65,7 @@
 				}
 			});
 		}
-	}
+	})
 </script>
 
 <style lang="scss">

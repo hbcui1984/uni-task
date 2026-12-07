@@ -6,7 +6,7 @@
  * - 展示具体的错误信息
  * - 处理路由不存在的情况
  *
- * 路由：/pages/error/404?msg={errorMessage}
+ * 路由：/pages/error/404?errMsg={errorMessage}
 -->
 <template>
     <view :style="skinStyle">
@@ -30,20 +30,19 @@
 </template>
 
 
-<script>
-    export default {
+<script lang="ts">
+    import { defineComponent } from 'vue'
+
+    export default defineComponent({
         data() {
             return {
-
+                errMsg: ''
             }
         },
         onLoad(query) {
-            this.errMsg = query.errMsg || ''
-        },
-        methods: {
-
+            this.errMsg = query?.errMsg || ''
         }
-    }
+    })
 </script>
 
 <style>

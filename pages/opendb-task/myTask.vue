@@ -124,16 +124,35 @@
 	</view>
 </template>
 
-<script>
-import { getCurrentUser } from '@/utils/auth.js'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { MemberOption, ProjectRow, TaskGroup, TaskRow } from '@/common/task-types'
+import { getCurrentUserId } from '@/utils/auth'
 import TaskItem from '@/components/TaskItem/TaskItem.vue'
 import {
 	createTopInsetStyle,
 	getLayoutMetrics
-} from '@/utils/layout.js'
+} from '@/utils/layout'
 
-import { tabBarSkin } from '@/common/tabbar-theme.js'
-export default {
+import { tabBarSkin } from '@/common/tabbar-theme'
+
+type MyTaskParent = Pick<TaskRow, '_id' | 'title' | 'assignee'> & {
+	group_id?: string | null
+	assigneeName?: string
+}
+type MyTask = Pick<TaskRow, '_id' | 'title' | 'deadline' | 'priority' | 'status' | 'parent_id'> & {
+	project_id: string
+	group_id?: string | null
+	assignee: string
+	children?: MyTask[]
+	parentTask?: MyTaskParent
+}
+type ProjectSummary = Pick<ProjectRow, '_id' | 'name'>
+type GroupSummary = Pick<TaskGroup, '_id' | 'name' | 'order'>
+type TaskGroupSection = Required<GroupSummary> & { tasks: MyTask[] }
+type ProjectTaskSection = ProjectSummary & { taskCount: number; ungroupedTasks: MyTask[] }
+
+export default defineComponent({
 	mixins: [tabBarSkin],
 	components: {
 		TaskItem
@@ -142,10 +161,10 @@ export default {
 		return {
 			loading: true,
 			userId: '',
-			projectList: [],
-			expandedProjects: {},
+			projectList: [] as (ProjectTaskSection & { groups: TaskGroupSection[] })[],
+			expandedProjects: {} as Partial<Record<string, boolean>>,
 			totalCount: 0,
-			memberList: [],
+			memberList: [] as MemberOption[],
 			safeAreaTop: 0,
 			isMobileLayout: false,
 			useImmersiveHeader: false
@@ -173,8 +192,7 @@ export default {
 		this.useImmersiveHeader = false
 		// #endif
 
-		const userInfo = getCurrentUser()
-		this.userId = userInfo._id
+		this.userId = getCurrentUserId()
 		this.loadMyTasks()
 	},
 	onShow() {
@@ -189,7 +207,7 @@ export default {
 		})
 	},
 	methods: {
-		async loadMyTasks() {
+		async loadMyTasks(): Promise<void> {
 			if (!this.userId) {
 				this.loading = false
 				return
@@ -202,7 +220,7 @@ export default {
 				const dbCmd = db.command
 
 				// 查询分配给当前用户的所有未完成任务
-				const { result: taskResult } = await db.collection('opendb-task')
+				const { result: taskResult }: { result: { data: MyTask[] } } = await db.collection('opendb-task')
 					.where({
 						assignee: this.userId,
 						status: dbCmd.neq(2) // 未完成的任务
@@ -225,15 +243,15 @@ export default {
 				const projectIds = [...new Set(tasks.map(t => t.project_id).filter(Boolean))]
 
 				// 获取所有涉及的分组ID
-				const groupIds = [...new Set(tasks.map(t => t.group_id).filter(Boolean))]
+				const groupIds = [...new Set(tasks.map(t => t.group_id).filter((id): id is string => Boolean(id)))]
 
 				// 获取所有父任务ID
-				const parentIds = [...new Set(tasks.map(t => t.parent_id).filter(Boolean))]
+				const parentIds = [...new Set(tasks.map(t => t.parent_id).filter((id): id is string => Boolean(id)))]
 
 				// 查询项目信息
-				let projectMap = {}
+				const projectMap: Record<string, ProjectSummary> = {}
 				if (projectIds.length > 0) {
-					const { result: projectResult } = await db.collection('opendb-projects')
+					const { result: projectResult }: { result: { data: ProjectSummary[] } } = await db.collection('opendb-projects')
 						.where({
 							_id: dbCmd.in(projectIds)
 						})
@@ -246,7 +264,7 @@ export default {
 				}
 
 				// 查询父任务信息（使用 JQL 联表查询获取负责人信息）
-				let parentTaskMap = {}
+				const parentTaskMap: Partial<Record<string, MyTaskParent>> = {}
 				if (parentIds.length > 0) {
 					const taskTemp = db.collection('opendb-task')
 						.where({ _id: dbCmd.in(parentIds) })
@@ -256,7 +274,7 @@ export default {
 						.field('_id,nickname')
 						.getTemp()
 
-					const { result: parentResult } = await db.collection(taskTemp, userTemp)
+					const { result: parentResult }: { result: { data: MyTaskParent[] } } = await db.collection(taskTemp, userTemp)
 						.get()
 
 					parentResult.data.forEach(p => {
@@ -281,14 +299,14 @@ export default {
 				}
 
 				// 查询分组信息
-				let groupMap = {}
+				const groupMap: Record<string, GroupSummary> = {}
 				// 合并任务的分组ID和父任务的分组ID
 				const allGroupIds = [...new Set([
 					...groupIds,
-					...Object.values(parentTaskMap).map(p => p.group_id).filter(Boolean)
+					...Object.values(parentTaskMap).map(p => p?.group_id).filter((id): id is string => Boolean(id))
 				])]
 				if (allGroupIds.length > 0) {
-					const { result: groupResult } = await db.collection('task-group')
+					const { result: groupResult }: { result: { data: GroupSummary[] } } = await db.collection('task-group')
 						.where({
 							_id: dbCmd.in(allGroupIds)
 						})
@@ -301,14 +319,14 @@ export default {
 				}
 
 				// 按项目组织任务（使用过滤后的有效任务）
-				const projectTaskMap = {}
+				const projectTaskMap: Record<string, ProjectTaskSection & { groupedTasks: Record<string, TaskGroupSection> }> = {}
 
 				// 先区分父任务和子任务
 				const parentTasks = validTasks.filter(t => !t.parent_id)
-				const childTasks = validTasks.filter(t => t.parent_id)
+				const childTasks = validTasks.filter((task): task is MyTask & { parent_id: string } => Boolean(task.parent_id))
 
 				// 创建父任务ID到子任务的映射
-				const parentToChildrenMap = {}
+				const parentToChildrenMap: Record<string, MyTask[]> = {}
 				childTasks.forEach(child => {
 					if (!parentToChildrenMap[child.parent_id]) {
 						parentToChildrenMap[child.parent_id] = []
@@ -378,8 +396,9 @@ export default {
 					projectTaskMap[projectId].taskCount++
 
 					// 添加父任务信息
-					if (parentTaskMap[task.parent_id]) {
-						task.parentTask = parentTaskMap[task.parent_id]
+					const parentTask = parentTaskMap[task.parent_id]
+					if (parentTask) {
+						task.parentTask = parentTask
 					}
 
 					// 确定分组：子任务跟随父任务的分组
@@ -427,17 +446,17 @@ export default {
 			}
 		},
 
-		toggleProject(projectId) {
+		toggleProject(projectId: string): void {
 			this.expandedProjects[projectId] = !this.expandedProjects[projectId]
 		},
 
-		goToProject(projectId, projectName) {
+		goToProject(projectId: string, projectName: string): void {
 			uni.navigateTo({
 				url: `/pages/opendb-task/list?id=${projectId}&name=${encodeURIComponent(projectName)}`
 			})
 		},
 
-		goToTaskDetail(taskId, projectId) {
+		goToTaskDetail(taskId: string, projectId: string): void {
 			uni.navigateTo({
 				url: `/pages/opendb-task/detail?id=${taskId}&pid=${projectId}`,
 				events: {
@@ -448,7 +467,7 @@ export default {
 			})
 		},
 
-		async finishTask(taskId) {
+		async finishTask(taskId: string): Promise<void> {
 			try {
 				await uniCloud.database().collection('opendb-task').doc(taskId).update({
 					status: 2
@@ -467,7 +486,7 @@ export default {
 			}
 		},
 
-		async saveDeadline(taskId, value) {
+		async saveDeadline(taskId: string, value: string): Promise<void> {
 			try {
 				const db = uniCloud.database()
 				const deadline = value ? new Date(value).getTime() : null
@@ -497,7 +516,7 @@ export default {
 		 * @param {string} taskId - 任务ID
 		 * @param {object} updates - 要更新的字段
 		 */
-		updateLocalTask(taskId, updates) {
+		updateLocalTask(taskId: string, updates: { deadline: number | null }): boolean {
 			for (const project of this.projectList) {
 				const taskLists = [project.ungroupedTasks, ...(project.groups || []).map(group => group.tasks)]
 				for (const tasks of taskLists) {
@@ -520,7 +539,7 @@ export default {
 		},
 
 	}
-}
+})
 </script>
 
 <style lang="scss" scoped>

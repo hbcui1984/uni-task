@@ -16,7 +16,7 @@
 				<uni-easyinput :primary-color="skin.primary" placeholder="任务标题" v-model="formData.title" trim="both" />
 			</uni-forms-item>
 			<uni-forms-item name="content" label="任务详情">
-				<textarea placeholder="这里可输入详细描述" @input="binddata('content', $event.detail.value)"
+				<textarea placeholder="这里可输入详细描述" @input="bindContentInput"
 					class="uni-textarea-border" :value="formData.content" trim="right"></textarea>
 			</uni-forms-item>
 
@@ -29,24 +29,25 @@
 </view>
 </template>
 
-<script>
-	import {
-		validator
-	} from '@/js_sdk/validator/opendb-task.js';
-	import { responsiveMixin } from '@/utils/responsive.js'
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import type { FormHandle, TaskRow, ValueEvent } from '@/common/task-types'
+	import { validator } from '@/js_sdk/validator/opendb-task'
+	import { responsiveMixin } from '@/utils/responsive'
+
+	type TaskEditFields = Pick<TaskRow, 'title' | 'content'>
+	type TaskEditForm = TaskEditFields & { assignee?: string | null }
 
 	const db = uniCloud.database();
 	const dbCollectionName = 'opendb-task';
 
-	export default {
+	export default defineComponent({
 		mixins: [responsiveMixin],
 		data() {
+			const formData: TaskEditForm = { title: '', content: '' }
 			return {
-				formData: {
-					"title": "",
-					"content": "",
-					// "assignee": ""
-				},
+				formData,
+				formDataId: '',
 				rules: {
 					title: validator.title,
 					content: validator.content,
@@ -54,32 +55,41 @@
 				}
 			}
 		},
-		onLoad(e) {
-			const id = e.id
+		onLoad({ id }: { id?: string }) {
+			if (!id) return
 			this.formDataId = id
 			this.getDetail(id)
 		},
 		onReady() {
-			this.$refs.form.setRules(this.rules)
+			const form = this.$refs.form as FormHandle<TaskEditFields> | undefined
+			form?.setRules(this.rules)
 		},
 		methods: {
+			bindContentInput(event: Event | ValueEvent<string>): void {
+				if ('detail' in event && typeof event.detail?.value === 'string') {
+					this.formData.content = event.detail.value
+				}
+			},
+
 			/**
 			 * 触发表单提交
 			 */
-			submit() {
+			submit(): void {
+				const form = this.$refs.form as FormHandle<TaskEditFields> | undefined
+				if (!form || !this.formDataId) return
 				uni.showLoading({
 					mask: true
 				})
-				this.$refs.form.submit().then((res) => {
+				form.submit().then((res) => {
 					this.submitForm(res)
-				}).catch((errors) => {
+				}).catch(() => {
 					uni.hideLoading()
 				})
 			},
 
-			submitForm(value) {
+			submitForm(value: TaskEditFields): void {
 				// 使用 uni-clientDB 提交数据
-				db.collection(dbCollectionName).doc(this.formDataId).update(value).then((res) => {
+				db.collection(dbCollectionName).doc(this.formDataId).update(value).then(() => {
 					uni.showToast({
 						icon: 'success',
 						title: '修改成功'
@@ -98,7 +108,7 @@
 							}
 						})
 					}, 500)
-				}).catch((err) => {
+				}).catch((err: { message?: string }) => {
 					uni.showModal({
 						content: err.message || '请求服务失败',
 						showCancel: false
@@ -115,18 +125,18 @@
 			
 			/**
 			 * 获取表单数据
-			 * @param {Object} id
+			 * @param {string} id
 			 */
-			getDetail(id) {
+			getDetail(id: string): void {
 				uni.showLoading({
 					mask: true
 				})
-				db.collection(dbCollectionName).doc(id).field('title,content,assignee').get().then((res) => {
-					const data = res.result.data[0]
+				db.collection(dbCollectionName).doc(id).field('title,content,assignee').get().then(({ result }: { result: { data: TaskEditForm[] } }) => {
+					const data = result.data[0]
 					if (data) {
 						this.formData = data
 					}
-				}).catch((err) => {
+				}).catch((err: { message?: string }) => {
 					uni.showModal({
 						content: err.message || '请求服务失败',
 						showCancel: false
@@ -136,7 +146,7 @@
 				})
 			}
 		}
-	}
+	})
 </script>
 
 <style>

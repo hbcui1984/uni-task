@@ -3,7 +3,21 @@
  * 支持大小限制、TTL过期、持久化存储
  */
 
-class LRUCache {
+interface CacheOptions {
+	max?: number
+	ttl?: number
+	storage?: 'none' | 'local' | 'session'
+	storageKey?: string
+}
+
+type Entry<Value> = { value: Value; timestamp: number }
+
+class LRUCache<Value> {
+	private readonly max: number
+	private readonly ttl: number
+	private readonly storage: NonNullable<CacheOptions['storage']>
+	private readonly storageKey: string
+	private readonly cache = new Map<string, Entry<Value>>()
 	/**
 	 * @param {Object} options 配置选项
 	 * @param {Number} options.max 最大缓存数量，默认100
@@ -11,14 +25,11 @@ class LRUCache {
 	 * @param {String} options.storage 存储类型 'none' | 'local' | 'session'，默认'none'
 	 * @param {String} options.storageKey 存储键名
 	 */
-	constructor(options = {}) {
+	constructor(options: CacheOptions = {}) {
 		this.max = options.max || 100
 		this.ttl = options.ttl || 5 * 60 * 1000 // 默认5分钟
 		this.storage = options.storage || 'none'
 		this.storageKey = options.storageKey || 'lru_cache'
-
-		// 使用Map保证插入顺序
-		this.cache = new Map()
 
 		// 从存储中恢复缓存
 		if (this.storage !== 'none') {
@@ -40,7 +51,7 @@ class LRUCache {
 			}
 
 			if (data) {
-				const entries = JSON.parse(data)
+				const entries: [string, Entry<Value>][] = JSON.parse(data)
 				const now = Date.now()
 
 				// 恢复未过期的数据
@@ -80,12 +91,9 @@ class LRUCache {
 	 * @param {String} key 键
 	 * @returns {*} 值，如果不存在或已过期返回undefined
 	 */
-	get(key) {
-		if (!this.cache.has(key)) {
-			return undefined
-		}
-
+	get(key: string) {
 		const entry = this.cache.get(key)
+		if (!entry) return undefined
 		const now = Date.now()
 
 		// 检查是否过期
@@ -108,7 +116,7 @@ class LRUCache {
 	 * @param {String} key 键
 	 * @param {*} value 值
 	 */
-	set(key, value) {
+	set(key: string, value: Value) {
 		// 如果已存在，先删除（为了更新顺序）
 		if (this.cache.has(key)) {
 			this.cache.delete(key)
@@ -118,7 +126,7 @@ class LRUCache {
 		if (this.cache.size >= this.max) {
 			// 删除最老的（第一个）
 			const firstKey = this.cache.keys().next().value
-			this.cache.delete(firstKey)
+			if (firstKey !== undefined) this.cache.delete(firstKey)
 		}
 
 		// 添加新条目
@@ -136,7 +144,7 @@ class LRUCache {
 	 * @param {String} key 键
 	 * @returns {Boolean}
 	 */
-	has(key) {
+	has(key: string) {
 		return this.get(key) !== undefined
 	}
 
@@ -145,7 +153,7 @@ class LRUCache {
 	 * @param {String} key 键
 	 * @returns {Boolean} 是否删除成功
 	 */
-	delete(key) {
+	delete(key: string) {
 		const result = this.cache.delete(key)
 		if (result) {
 			this._saveToStorage()
@@ -205,7 +213,7 @@ class LRUCache {
 	 */
 	values() {
 		const now = Date.now()
-		const values = []
+		const values: Value[] = []
 
 		for (const entry of this.cache.values()) {
 			if (now - entry.timestamp <= this.ttl) {
@@ -244,8 +252,8 @@ class LRUCache {
  * @param {Object} options 配置选项
  * @returns {LRUCache}
  */
-export function createLRUCache(options) {
-	return new LRUCache(options)
+export function createLRUCache<Value>(options?: CacheOptions) {
+	return new LRUCache<Value>(options)
 }
 
 export default LRUCache

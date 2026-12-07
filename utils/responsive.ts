@@ -1,6 +1,4 @@
-/**
- * 响应式布局工具函数
- */
+import { defineComponent } from 'vue'
 
 // 屏幕宽度断点常量
 export const BREAKPOINTS = {
@@ -58,7 +56,7 @@ export function isDesktop() {
  * 创建响应式计算属性 mixin
  * 可在组件中使用 mixins: [responsiveMixin] 引入
  */
-export const responsiveMixin = {
+export const responsiveMixin = defineComponent({
 	computed: {
 		isWideScreen() {
 			return isWideScreen()
@@ -73,7 +71,7 @@ export const responsiveMixin = {
 			return isDesktop()
 		}
 	}
-}
+})
 
 export default {
 	BREAKPOINTS,

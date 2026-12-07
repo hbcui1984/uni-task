@@ -1,7 +1,7 @@
 // 由 Playwright 在每个新文档内安装，数据和查询只存在于浏览器内存中。
 module.exports = function installFixture(seed) {
   const access = seed?.projectAccess
-  const uid = access?.uid ?? null
+  const uid = access?.uid ?? seed?.viewerUid ?? null
   const people = seed?.people || [{ _id: 'u-a', nickname: 'Ada' }, { _id: 'u-b', nickname: 'Lin' },
     ...(access ? [{ _id: 'u-c', nickname: 'Jo' }] : [])]
   if (uid) {
@@ -71,7 +71,7 @@ module.exports = function installFixture(seed) {
             if (condition.includes('archived')) throw Error('未定义的项目归档筛选')
           }
           if (name === 'opendb-projects' && condition.includes('archived')) return this
-          if (access && name === 'uni-id-users' && condition === '_id==$cloudEnv_uid') {
+          if (name === 'uni-id-users' && condition === '_id==$cloudEnv_uid') {
             rows = rows.filter(row => row._id === uid)
             return this
           }

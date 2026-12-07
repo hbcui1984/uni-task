@@ -17,28 +17,37 @@
 	</view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+import type { TaskRow, ValueEvent } from '@/common/task-types'
+
+export default defineComponent({
 	name: 'TaskHeader',
 	props: {
 		task: {
-			type: Object,
+			type: Object as PropType<Pick<TaskRow, 'status' | 'title'>>,
 			required: true
 		}
 	},
+	emits: {
+		'status-change': (_status: number) => true,
+		edit: () => true,
+		delete: () => true
+	},
 	methods: {
-		handleStatusChange(e) {
+		handleStatusChange(e: ValueEvent<string[]>): void {
 			const status = e.detail.value.length > 0 ? 2 : (this.task.status === 2 ? 1 : 2)
 			this.$emit('status-change', status)
 		},
-		handleEdit() {
+		handleEdit(): void {
 			this.$emit('edit')
 		},
-		handleDelete() {
+		handleDelete(): void {
 			this.$emit('delete')
 		}
 	}
-}
+})
 </script>
 
 <style scoped>

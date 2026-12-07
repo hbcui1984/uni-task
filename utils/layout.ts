@@ -9,7 +9,7 @@ export function getLayoutMetrics() {
 	}
 }
 
-export function createTopInsetStyle(metrics, options = {}) {
+export function createTopInsetStyle(metrics: Pick<ReturnType<typeof getLayoutMetrics>, 'safeAreaTop' | 'isMobile'>, options: { mobileBase?: number; desktopBase?: number } = {}) {
 	const mobileBase = options.mobileBase ?? 16
 	const desktopBase = options.desktopBase ?? 24
 	const basePadding = metrics.isMobile ? mobileBase : desktopBase

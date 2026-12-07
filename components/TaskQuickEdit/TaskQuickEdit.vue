@@ -109,15 +109,26 @@
 	</view>
 </template>
 
-<script>
-import { getAvatarColor, PRIORITY_OPTIONS } from '@/utils/task.js'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { Assignee, DateValue, MemberOption, PopupHandle, TaskRow, TaskUser, ValueEvent } from '@/common/task-types'
+import { getAvatarColor, PRIORITY_OPTIONS } from '@/utils/task'
 
-export default {
+type QuickEditPopup = 'popup-priority' | 'popup-deadline' | 'popup-assignee'
+type DatePickerPosition = { left: number; top: number }
+type QuickEditUpdate = { taskId: string } & (
+	| { type: 'priority'; value: number }
+	| { type: 'deadline'; value: number | null }
+	| { type: 'assignee'; value: string; oldAssignee: string; oldMemberInfo: MemberOption | null; memberInfo: MemberOption | null }
+)
+
+export default defineComponent({
 	name: 'TaskQuickEdit',
+	emits: { update: (_change: QuickEditUpdate) => true },
 	data() {
 		return {
 			currentTaskId: '',
-			currentProjectId: '',
+			currentProjectId: '' as string | undefined,
 			// 优先级
 			currentPriority: 1,
 			priorityList: PRIORITY_OPTIONS,
@@ -125,11 +136,14 @@ export default {
 			selectedDate: '',
 			// 负责人
 			currentAssignee: '',
-			memberList: []
+			memberList: [] as MemberOption[]
 		}
 	},
 	methods: {
 		getAvatarColor,
+		getPopup(ref: QuickEditPopup): PopupHandle {
+			return this.$refs[ref] as PopupHandle
+		},
 
 		// ========== 优先级编辑 ==========
 
@@ -137,13 +151,13 @@ export default {
 		 * 打开优先级选择器
 		 * @param {Object} task - 任务对象，需要包含 _id 和 priority
 		 */
-		openPriorityEditor(task) {
+		openPriorityEditor(task: Pick<TaskRow, '_id' | 'priority'>): void {
 			this.currentTaskId = task._id
 			this.currentPriority = task.priority ?? 1
-			this.$refs['popup-priority'].open()
+			this.getPopup('popup-priority').open()
 		},
 
-		async selectPriority(priority) {
+		async selectPriority(priority: number): Promise<void> {
 			if (priority === this.currentPriority) {
 				this.closePriorityPopup()
 				return
@@ -176,8 +190,8 @@ export default {
 			}
 		},
 
-		closePriorityPopup() {
-			this.$refs['popup-priority'].close()
+		closePriorityPopup(): void {
+			this.getPopup('popup-priority').close()
 		},
 
 		// ========== 截止日期编辑 ==========
@@ -187,7 +201,7 @@ export default {
 		 * @param {Object} task - 任务对象，需要包含 _id 和 deadline
 		 * @param {Object} position - 点击位置，格式 { left: number, top: number }
 		 */
-		openDeadlineEditor(task, position) {
+		openDeadlineEditor(task: Pick<TaskRow, '_id' | 'deadline'>, position?: DatePickerPosition): void {
 			this.currentTaskId = task._id
 			const currentDeadline = task.deadline
 
@@ -203,18 +217,18 @@ export default {
 			if (this.isPC()) {
 				this.openPCDatePicker(currentDeadline, position)
 			} else {
-				this.$refs['popup-deadline'].open()
+				this.getPopup('popup-deadline').open()
 			}
 		},
 
-		isPC() {
+		isPC(): boolean {
 			// #ifdef H5
 			return window.innerWidth >= 768
 			// #endif
 			return false
 		},
 
-		openPCDatePicker(currentDeadline, position) {
+		openPCDatePicker(currentDeadline: DateValue, position?: DatePickerPosition): void {
 			// #ifdef H5
 			const input = document.createElement('input')
 			input.type = 'date'
@@ -241,8 +255,8 @@ export default {
 
 			input.value = currentDeadline ? new Date(currentDeadline).toISOString().split('T')[0] : ''
 
-			input.onchange = async (e) => {
-				await this.saveDeadline(e.target.value)
+			input.onchange = async () => {
+				await this.saveDeadline(input.value)
 				if (input.parentNode) {
 					document.body.removeChild(input)
 				}
@@ -270,18 +284,18 @@ export default {
 			// #endif
 		},
 
-		onDeadlinePickerChange(e) {
+		onDeadlinePickerChange(e: ValueEvent<string>): void {
 			this.selectedDate = e.detail.value
 		},
 
-		async confirmDeadline() {
+		async confirmDeadline(): Promise<void> {
 			const success = await this.saveDeadline(this.selectedDate)
 			if (success) {
 				this.closeDeadlinePopup()
 			}
 		},
 
-		async clearDeadline() {
+		async clearDeadline(): Promise<void> {
 			this.selectedDate = ''
 			const success = await this.saveDeadline('')
 			if (success) {
@@ -289,11 +303,11 @@ export default {
 			}
 		},
 
-		closeDeadlinePopup() {
-			this.$refs['popup-deadline'].close()
+		closeDeadlinePopup(): void {
+			this.getPopup('popup-deadline').close()
 		},
 
-		async saveDeadline(value) {
+		async saveDeadline(value: string): Promise<boolean> {
 			try {
 				const db = uniCloud.database()
 				const deadline = value ? new Date(value).getTime() : null
@@ -334,7 +348,7 @@ export default {
 		 * @param {Array} members - 成员列表，格式：[{ value: userId, text: nickname, avatar: url }]
 		 */
 		// 获取 assignee ID（JQL联表后为数组格式 [{_id, nickname}]）
-		getAssigneeId(assignee) {
+		getAssigneeId(assignee: Assignee): string {
 			if (!assignee) return ''
 			if (Array.isArray(assignee) && assignee.length > 0) {
 				return assignee[0]._id || ''
@@ -342,7 +356,7 @@ export default {
 			return ''
 		},
 
-		async openAssigneeEditor(task, members) {
+		async openAssigneeEditor(task: Pick<TaskRow, '_id' | 'assignee' | 'project_id'>, members?: MemberOption[]): Promise<void> {
 			this.currentTaskId = task._id
 			this.currentProjectId = task.project_id
 			this.currentAssignee = this.getAssigneeId(task.assignee)
@@ -350,11 +364,11 @@ export default {
 			// 如果传入了成员列表，直接使用
 			if (members && members.length > 0) {
 				this.memberList = members
-				this.$refs['popup-assignee'].open()
+				this.getPopup('popup-assignee').open()
 			} else if (task.project_id) {
 				// 否则根据项目ID加载成员
 				await this.loadProjectMembers(task.project_id)
-				this.$refs['popup-assignee'].open()
+				this.getPopup('popup-assignee').open()
 			} else {
 				uni.showToast({
 					title: '无法获取成员列表',
@@ -363,13 +377,13 @@ export default {
 			}
 		},
 
-		async loadProjectMembers(projectId) {
+		async loadProjectMembers(projectId: string): Promise<void> {
 			try {
-				const projectObj = uniCloud.importObject('project-co')
+				const projectObj: { getMembersList(projectId: string): Promise<TaskUser[]> } = uniCloud.importObject('project-co')
 				const res = await projectObj.getMembersList(projectId)
 				this.memberList = res.map(member => ({
 					value: member._id,
-					text: member.nickname,
+					text: member.nickname ?? '',
 					avatar: member.avatar
 				}))
 			} catch (e) {
@@ -378,7 +392,7 @@ export default {
 			}
 		},
 
-		async selectAssignee(assigneeId) {
+		async selectAssignee(assigneeId: string): Promise<void> {
 			if (assigneeId === this.currentAssignee) {
 				this.closeAssigneePopup()
 				return
@@ -421,11 +435,11 @@ export default {
 			}
 		},
 
-		closeAssigneePopup() {
-			this.$refs['popup-assignee'].close()
+		closeAssigneePopup(): void {
+			this.getPopup('popup-assignee').close()
 		}
 	}
-}
+})
 </script>
 
 <style lang="scss" scoped>

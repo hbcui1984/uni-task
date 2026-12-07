@@ -101,11 +101,18 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
-	import { formatDateLabel, formatTime } from '@/utils/date.js'
+	import type { Assignee, DateValue, MemberOption, ProjectRow, TaskGroup, TaskRow, TaskUser } from '@/common/task-types'
+	import { formatDateLabel, formatTime } from '@/utils/date'
 
-	export default {
+	type DoneTask = Pick<TaskRow, '_id' | 'title' | 'assignee' | 'completion_date' | 'create_date'> & {
+		group_id?: string | null
+	}
+	type LoadMoreStatus = 'more' | 'loading' | 'noMore'
+
+	export default defineComponent({
 		components: {
 			CustomNavBar
 		},
@@ -114,27 +121,27 @@
 				project_name: '',
 				project_id: '',
 				filterAssignee: '',
-				memberOptions: [],
-				memberMap: {},
-				groupMap: {},
-				tasks: [],
+				memberOptions: [] as MemberOption[],
+				memberMap: {} as Partial<Record<string, string>>,
+				groupMap: {} as Partial<Record<string, string>>,
+				tasks: [] as DoneTask[],
 				totalCount: 0,
 				loading: false,
-				loadMoreStatus: 'more',
+				loadMoreStatus: 'more' as LoadMoreStatus,
 				page: 1,
 				pageSize: 20
 			}
 		},
 		computed: {
 			// 按完成日期分组（倒序）
-			groupedTasks() {
+			groupedTasks(): { date: string; tasks: DoneTask[] }[] {
 				if (!this.tasks || this.tasks.length === 0) return []
 
 				// 先分组
-				const groups = {}
+				const groups: Record<string, DoneTask[]> = {}
 				this.tasks.forEach(task => {
-					const timestamp = task.completion_date || task.create_date
-					const date = new Date(timestamp).toISOString().split('T')[0]
+					const completionDate = new Date(task.completion_date || task.create_date || '')
+					const date = Number.isNaN(completionDate.getTime()) ? '' : completionDate.toISOString().split('T')[0]
 					if (!groups[date]) {
 						groups[date] = []
 					}
@@ -150,7 +157,7 @@
 					}))
 			}
 		},
-		onLoad(event) {
+		onLoad(event: { id?: string; name?: string }) {
 			this.project_id = event.id || ''
 			this.project_name = decodeURIComponent(event.name || '')
 			this.loadMembers()
@@ -171,7 +178,7 @@
 		},
 		methods: {
 			// 加载任务列表
-			async loadTasks(clear = false) {
+			async loadTasks(clear = false): Promise<void> {
 				if (this.loading) return
 
 				if (clear) {
@@ -184,10 +191,8 @@
 
 				try {
 					const db = uniCloud.database()
-					const dbCmd = db.command
-
 					// 构建查询条件
-					let where = {
+					const where: { project_id: string; status: 2; assignee?: string } = {
 						project_id: this.project_id,
 						status: 2
 					}
@@ -198,7 +203,7 @@
 
 					// 查询总数
 					if (clear) {
-						const countRes = await db.collection('opendb-task')
+						const countRes: { result: { total: number } } = await db.collection('opendb-task')
 							.where(where)
 							.count()
 						this.totalCount = countRes.result.total
@@ -208,7 +213,8 @@
 					const taskTemp = db.collection('opendb-task')
 						.where(where)
 						.field('_id,title,assignee,group_id,completion_date,create_date')
-						.orderBy('completion_date desc, create_date desc')
+						.orderBy('completion_date', 'desc')
+						.orderBy('create_date', 'desc')
 						.skip((this.page - 1) * this.pageSize)
 						.limit(this.pageSize)
 						.getTemp()
@@ -216,7 +222,7 @@
 						.field('_id,nickname')
 						.getTemp()
 
-					const { result } = await db.collection(taskTemp, userTemp).get()
+					const { result }: { result: { data: DoneTask[] } } = await db.collection(taskTemp, userTemp).get()
 
 					if (clear) {
 						this.tasks = result.data
@@ -250,13 +256,13 @@
 			},
 
 			// 加载项目成员
-			async loadMembers() {
+			async loadMembers(): Promise<void> {
 				try {
 					const db = uniCloud.database()
 					const dbCmd = db.command
 
 					// 获取项目信息
-					const { result: projectResult } = await db.collection('opendb-projects')
+					const { result: projectResult }: { result: { data: Pick<ProjectRow, 'members' | 'managers'>[] } } = await db.collection('opendb-projects')
 						.doc(this.project_id)
 						.field('members,managers')
 						.get()
@@ -275,7 +281,7 @@
 					}
 
 					// 获取成员信息
-					const { result: usersResult } = await db.collection('uni-id-users')
+					const { result: usersResult }: { result: { data: Pick<TaskUser, '_id' | 'nickname'>[] } } = await db.collection('uni-id-users')
 						.where({ _id: dbCmd.in(memberIds) })
 						.field('_id,nickname')
 						.get()
@@ -299,10 +305,10 @@
 			},
 
 			// 加载分组信息
-			async loadGroups() {
+			async loadGroups(): Promise<void> {
 				try {
 					const db = uniCloud.database()
-					const { result } = await db.collection('task-group')
+					const { result }: { result: { data: Pick<TaskGroup, '_id' | 'name'>[] } } = await db.collection('task-group')
 						.where({ project_id: this.project_id })
 						.field('_id,name')
 						.get()
@@ -316,18 +322,18 @@
 			},
 
 			// 筛选变更
-			handleFilterChange() {
+			handleFilterChange(): void {
 				this.loadTasks(true)
 			},
 
-			handleItemClick(id) {
+			handleItemClick(id: string): void {
 				uni.navigateTo({
 					url: `/pages/opendb-task/detail?id=${id}&pid=${this.project_id}`
 				})
 			},
 
 			// 获取负责人名称（JQL联表后为数组格式 [{_id, nickname}]）
-			getAssigneeName(assignee) {
+			getAssigneeName(assignee: Assignee): string {
 				if (!assignee) return ''
 				if (Array.isArray(assignee) && assignee.length > 0) {
 					return assignee[0].nickname || ''
@@ -336,7 +342,7 @@
 			},
 
 			// 获取分组名称
-			getGroupName(groupId) {
+			getGroupName(groupId: DoneTask['group_id']): string {
 				if (!groupId) return ''
 				return this.groupMap[groupId] || ''
 			},
@@ -345,9 +351,11 @@
 			formatDateLabel,
 
 			// 格式化时间（只显示时分）
-			formatTime,
+			formatTime(date: DateValue): string {
+				return formatTime(date ?? '')
+			},
 
-			async restoreTask(taskId) {
+			async restoreTask(taskId: string): Promise<void> {
 				uni.showModal({
 					title: '恢复任务',
 					content: '确定要将此任务恢复为未完成状态吗？',
@@ -376,7 +384,7 @@
 				})
 			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss" scoped>

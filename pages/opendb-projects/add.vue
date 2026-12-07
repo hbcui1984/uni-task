@@ -23,13 +23,18 @@
 </view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import {
 		validator
-	} from '../../js_sdk/validator/opendb-projects.js';
-	import { responsiveMixin } from '@/utils/responsive.js'
+	} from '../../js_sdk/validator/opendb-projects';
+	import { responsiveMixin } from '@/utils/responsive'
+	import type { ProjectApi } from '@/common/project-api'
+	import type { FormHandle, ProjectRow } from '@/common/task-types'
 
-	export default {
+	type CreateProjectForm = Pick<ProjectRow, 'name'>
+
+	export default defineComponent({
 		mixins: [responsiveMixin],
 		data() {
 			return {
@@ -37,7 +42,8 @@
 			}
 		},
 		onReady() {
-			this.$refs.form.setRules({ name: validator.name })
+			const form = this.$refs.form as FormHandle<CreateProjectForm>
+			form.setRules({ name: validator.name })
 		},
 		methods: {
 			async submit() {
@@ -45,12 +51,13 @@
 					mask: true
 				})
 				try {
-					const value = await this.$refs.form.submit().catch(() => null)
+					const form = this.$refs.form as FormHandle<CreateProjectForm>
+					const value = await form.submit().catch(() => null)
 					if (!value) return
 
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const res = await projectCo.createProject({ name: value.name })
-					if (res.errCode) throw new Error(res.errMsg || '新增失败')
+					if (res.errCode !== 0) throw new Error(res.errMsg || '新增失败')
 					uni.showToast({
 						icon: 'none',
 						title: '新增成功'
@@ -67,7 +74,7 @@
 				}
 			}
 		}
-	}
+	})
 </script>
 
 <style>

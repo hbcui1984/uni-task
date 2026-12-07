@@ -11,16 +11,22 @@
 	</view>
 </template>
 
-<script>
-	export default {
+<script lang="ts">
+	import { defineComponent } from 'vue'
+
+	type Agreement = { url: string; title: string }
+	type AgreementApp = { globalData: { config: { about: { agreements?: Agreement[] } } } }
+
+	export default defineComponent({
 		name:"uni-agreements",
+		emits: { setAgree: (_agreed: boolean) => true },
 		computed:{
-			agreements(){
-				return getApp().globalData.config.about.agreements||[]
+			agreements(): Agreement[] {
+				return getApp<AgreementApp>().globalData.config.about.agreements || []
 			}
 		},
 		methods:{
-			navigateTo({url,title}){
+			navigateTo({ url, title }: Agreement): void {
 				uni.navigateTo({
 					url: '/pages/common/webview/webview?url='+url+'&title='+title,
 					success: res => {},
@@ -28,10 +34,10 @@
 					complete: () => {}
 				});
 			},
-			hasAnd(agreements,index){
+			hasAnd(agreements: Agreement[], index: number): boolean {
 				return agreements.length-1>index
 			},
-			setAgree(e){
+			setAgree(): void {
 				this.isAgree = !this.isAgree
 				this.$emit('setAgree',this.isAgree)
 			}
@@ -41,7 +47,7 @@
 				isAgree:false
 			};
 		}
-	}
+	})
 </script>
 
 <style lang="scss" scoped>

@@ -94,6 +94,7 @@
     "sortablejs": "^1.15.3"
   },
   "scripts": {
+    "typecheck": "vue-tsc --noEmit",
     "logcat:web": "uni-logcat web",
     "logcat:app-android": "uni-logcat app-android",
     "logcat:app-ios": "uni-logcat app-ios",
@@ -117,6 +118,12 @@
     "test:mp-weixin": "uni-test mp-weixin"
   },
   "devDependencies": {
-    "@dcloudio/hbuilderx-cli": "^1.1.2"
+    "@dcloudio/hbuilderx-cli": "^1.1.2",
+    "@dcloudio/types": "~3.4.32",
+    "@types/sortablejs": "^1.15.9",
+    "typescript": "~5.9.3",
+    "vue": "~3.4.21",
+    "vue-tsc": "~3.2.9",
+    "vuex": "^4.1.0"
   }
 }

@@ -110,12 +110,18 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
-	import { formatDateCN, formatDateTimeCN } from '@/utils/date.js'
-	import { responsiveMixin } from '@/utils/responsive.js'
+	import type { DateValue, PopupHandle, TaskGroup, TaskRow } from '@/common/task-types'
+	import { formatDateCN, formatDateTimeCN } from '@/utils/date'
+	import { responsiveMixin } from '@/utils/responsive'
 
-	export default {
+	type ArchivedGroup = TaskGroup & { taskCount?: number }
+	type ArchivedTask = Pick<TaskRow, '_id' | 'title' | 'completion_date' | 'status'>
+	type GroupTaskRef = Pick<TaskRow, '_id'> & { group_id: string }
+
+	export default defineComponent({
 		components: {
 			CustomNavBar
 		},
@@ -124,15 +130,15 @@
 			return {
 				project_name: '',
 				project_id: '',
-				groups: [],
+				groups: [] as ArchivedGroup[],
 				loading: false,
 				// 分组任务弹窗
-				currentGroup: null,
-				groupTasks: [],
+				currentGroup: null as ArchivedGroup | null,
+				groupTasks: [] as ArchivedTask[],
 				groupTasksLoading: false
 			}
 		},
-		onLoad(event) {
+		onLoad(event: { id?: string; name?: string }) {
 			this.project_id = event.id || ''
 			this.project_name = decodeURIComponent(event.name || '')
 		},
@@ -157,18 +163,18 @@
 			},
 
 			// 加载已归档分组
-			async loadArchivedGroups() {
+			async loadArchivedGroups(): Promise<void> {
 				this.loading = true
 				try {
 					const db = uniCloud.database()
 
 					// 查询已归档的分组
-					const { result } = await db.collection('task-group')
+					const { result }: { result: { data: TaskGroup[] } } = await db.collection('task-group')
 						.where({
 							project_id: this.project_id,
 							archived: true
 						})
-						.orderBy('archived_date desc')
+						.orderBy('archived_date', 'desc')
 						.get()
 
 					this.groups = result.data
@@ -187,7 +193,7 @@
 			},
 
 			// 加载分组任务数量
-			async loadGroupTaskCounts() {
+			async loadGroupTaskCounts(): Promise<void> {
 				if (this.groups.length === 0) return
 
 				try {
@@ -196,7 +202,7 @@
 					const groupIds = this.groups.map(g => g._id)
 
 					// 查询所有分组的任务
-					const { result } = await db.collection('opendb-task')
+					const { result }: { result: { data: GroupTaskRef[] } } = await db.collection('opendb-task')
 						.where({
 							group_id: dbCmd.in(groupIds)
 						})
@@ -204,12 +210,9 @@
 						.get()
 
 					// 统计每个分组的任务数量
-					const countMap = {}
+					const countMap: Partial<Record<string, number>> = {}
 					result.data.forEach(task => {
-						if (!countMap[task.group_id]) {
-							countMap[task.group_id] = 0
-						}
-						countMap[task.group_id]++
+						countMap[task.group_id] = (countMap[task.group_id] ?? 0) + 1
 					})
 
 					// 更新分组数据
@@ -223,20 +226,21 @@
 			},
 
 			// 查看分组任务
-			async viewGroupTasks(group) {
+			async viewGroupTasks(group: ArchivedGroup): Promise<void> {
 				this.currentGroup = group
 				this.groupTasks = []
 				this.groupTasksLoading = true
-				this.$refs['popup-group-tasks'].open()
+				const popup = this.$refs['popup-group-tasks'] as PopupHandle | undefined
+				popup?.open()
 
 				try {
 					const db = uniCloud.database()
-					const { result } = await db.collection('opendb-task')
+					const { result }: { result: { data: ArchivedTask[] } } = await db.collection('opendb-task')
 						.where({
 							group_id: group._id
 						})
 						.field('_id,title,completion_date,status')
-						.orderBy('completion_date desc')
+						.orderBy('completion_date', 'desc')
 						.get()
 
 					this.groupTasks = result.data
@@ -252,12 +256,13 @@
 			},
 
 			// 关闭分组任务弹窗
-			closeGroupTasksPopup() {
-				this.$refs['popup-group-tasks'].close()
+			closeGroupTasksPopup(): void {
+				const popup = this.$refs['popup-group-tasks'] as PopupHandle | undefined
+				popup?.close()
 			},
 
 			// 查看任务详情
-			viewTaskDetail(taskId) {
+			viewTaskDetail(taskId: string): void {
 				this.closeGroupTasksPopup()
 				uni.navigateTo({
 					url: `/pages/opendb-task/detail?id=${taskId}&pid=${this.project_id}`
@@ -265,7 +270,7 @@
 			},
 
 			// 恢复分组
-			restoreGroup(group) {
+			restoreGroup(group: ArchivedGroup): void {
 				uni.showModal({
 					title: '恢复分组',
 					content: `确定要将「${group.name}」恢复到任务列表吗？`,
@@ -294,9 +299,10 @@
 			},
 
 			// 删除分组
-			deleteGroup(group) {
-				const content = group.taskCount > 0
-					? `分组「${group.name}」下有 ${group.taskCount} 个任务，删除分组后这些任务将变为未分组状态。确定删除吗？`
+			deleteGroup(group: ArchivedGroup): void {
+				const taskCount = group.taskCount ?? 0
+				const content = taskCount > 0
+					? `分组「${group.name}」下有 ${taskCount} 个任务，删除分组后这些任务将变为未分组状态。确定删除吗？`
 					: `确定要删除分组「${group.name}」吗？`
 
 				uni.showModal({
@@ -310,7 +316,7 @@
 								const db = uniCloud.database()
 
 								// 如果分组下有任务，将任务移至未分组
-								if (group.taskCount > 0) {
+								if (taskCount > 0) {
 									await db.collection('opendb-task').where({
 										group_id: group._id
 									}).update({
@@ -339,12 +345,16 @@
 			},
 
 			// 格式化日期
-			formatDate: formatDateCN,
+			formatDate(date: DateValue): string {
+				return formatDateCN(date ?? '')
+			},
 
 			// 格式化日期时间
-			formatDateTime: formatDateTimeCN
+			formatDateTime(date: DateValue): string {
+				return formatDateTimeCN(date ?? '')
+			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss" scoped>

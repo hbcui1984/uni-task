@@ -1,9 +1,32 @@
+interface AppError {
+  errCode?: string | number
+  errMsg?: string
+  statusCode?: number
+  message?: string
+  stack?: string
+}
+
+interface ErrorOptions {
+  showToast?: boolean
+  showModal?: boolean
+  logError?: boolean
+  fallbackMessage?: string
+}
+
+interface ValidationRule {
+  required?: boolean
+  message?: string
+  type?: string
+  minLength?: number
+  maxLength?: number
+  validator?: (value: unknown, data: Record<string, unknown>) => boolean | string
+}
+
 /**
  * 统一错误处理工具
  */
 class ErrorHandler {
-  constructor() {
-    this.errorMap = {
+  private readonly errorMap: Record<string, string> = {
       'TOKEN_INVALID': '登录已过期，请重新登录',
       'PARAM_IS_NULL': '参数不能为空',
       'PERMISSION_DENIED': '权限不足',
@@ -11,7 +34,6 @@ class ErrorHandler {
       'DATABASE_ERROR': '数据库操作失败',
       'FILE_UPLOAD_ERROR': '文件上传失败',
       'DEFAULT': '操作失败，请稍后重试'
-    }
   }
 
   /**
@@ -19,7 +41,7 @@ class ErrorHandler {
    * @param {Error|Object} error 错误对象
    * @param {Object} options 配置选项
    */
-  handleError(error, options = {}) {
+  handleError(error: unknown, options: ErrorOptions = {}) {
     const {
       showToast = true,
       showModal = false,
@@ -52,12 +74,13 @@ class ErrorHandler {
    * @param {Error|Object} error 
    * @returns {Object} 解析后的错误信息
    */
-  parseError(error) {
+  parseError(value: unknown) {
+    const error = value != null && typeof value === 'object' ? value as AppError : undefined
     if (!error) {
       return {
         code: 'UNKNOWN',
         message: '未知错误',
-        original: error
+        original: value
       }
     }
 
@@ -100,8 +123,8 @@ class ErrorHandler {
    * @param {number} statusCode 
    * @returns {string}
    */
-  getNetworkErrorMessage(statusCode) {
-    const statusMap = {
+  getNetworkErrorMessage(statusCode: number) {
+    const statusMap: Record<number, string> = {
       400: '请求参数错误',
       401: '未授权，请重新登录',
       403: '禁止访问',
@@ -118,7 +141,7 @@ class ErrorHandler {
    * 显示错误提示
    * @param {string} message 
    */
-  showErrorToast(message) {
+  showErrorToast(message: string) {
     uni.showToast({
       title: message,
       icon: 'none',
@@ -130,7 +153,7 @@ class ErrorHandler {
    * 显示错误弹窗
    * @param {string} message 
    */
-  showErrorModal(message) {
+  showErrorModal(message: string) {
     uni.showModal({
       title: '错误提示',
       content: message,
@@ -143,12 +166,12 @@ class ErrorHandler {
    * 记录错误日志
    * @param {Object} errorInfo 
    */
-  logError(errorInfo) {
+  logError(errorInfo: ReturnType<ErrorHandler['parseError']>) {
     const logData = {
       timestamp: new Date().toISOString(),
       code: errorInfo.code,
       message: errorInfo.message,
-      stack: errorInfo.original?.stack,
+      stack: (errorInfo.original as AppError | undefined)?.stack,
       page: this.getCurrentPage(),
       userAgent: this.getUserAgent()
     }
@@ -194,8 +217,8 @@ class ErrorHandler {
    * @param {Object} options 错误处理选项
    * @returns {Function} 包装后的函数
    */
-  wrapAsync(asyncFn, options = {}) {
-    return async (...args) => {
+  wrapAsync<Args extends unknown[], Result>(asyncFn: (...args: Args) => Promise<Result>, options: ErrorOptions = {}) {
+    return async (...args: Args) => {
       try {
         return await asyncFn(...args)
       } catch (error) {
@@ -211,8 +234,8 @@ class ErrorHandler {
    * @param {Object} rules 验证规则
    * @returns {Object} 验证结果
    */
-  validateData(data, rules) {
-    const errors = []
+  validateData(data: Record<string, unknown>, rules: Record<string, ValidationRule>) {
+    const errors: { field: string; message: string }[] = []
     
     for (const [field, rule] of Object.entries(rules)) {
       const value = data[field]
@@ -239,7 +262,8 @@ class ErrorHandler {
       }
       
       // 长度验证
-      if (rule.minLength && value && value.length < rule.minLength) {
+      const length = (value as { length?: number } | null | undefined)?.length
+      if (rule.minLength && length !== undefined && length < rule.minLength) {
         errors.push({
           field,
           message: rule.message || `${field} 长度不能少于 ${rule.minLength} 个字符`
@@ -247,7 +271,7 @@ class ErrorHandler {
         continue
       }
       
-      if (rule.maxLength && value && value.length > rule.maxLength) {
+      if (rule.maxLength && length !== undefined && length > rule.maxLength) {
         errors.push({
           field,
           message: rule.message || `${field} 长度不能超过 ${rule.maxLength} 个字符`
@@ -261,7 +285,7 @@ class ErrorHandler {
         if (result !== true) {
           errors.push({
             field,
-            message: result || rule.message || `${field} 验证失败`
+            message: (typeof result === 'string' && result) || rule.message || `${field} 验证失败`
           })
         }
       }

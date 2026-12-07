@@ -30,53 +30,51 @@
 		</view>
 	</view>
 </template>
-<script>
-	export default {
-		computed: {
-			uniStarterConfig() {
-				return getApp().globalData.config
-			}
-		},
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import config from '@/uni-starter.config'
+
+	export default defineComponent({
 		data() {
 			return {
-				about: {},
+				about: config.about,
 				code: "",
-				isIos: "",
+				isIos: false,
+				isWeixin: false,
 				showMask: false,
-				downloadUrl: {
-					"ios": "",
-					"android": ""
-				}
+				downloadUrl: config.download
 			};
 		},
+		// #ifdef H5
 		created() {
-			this.about = this.uniStarterConfig.about
-			this.downloadUrl = this.uniStarterConfig.download
-			this.year = (new Date).getFullYear()
-
 			//判断是否在微信中打开
-			var userAgent = navigator.userAgent;
-			var ua = userAgent.toLowerCase();
-			this.isWeixin = ua.indexOf('micromessenger') != -1;
+			const userAgent = navigator.userAgent;
+			this.isWeixin = userAgent.toLowerCase().includes('micromessenger');
 			//判断是否在ios或者安卓打开
-			this.isIos = !!userAgent.match(/\(i[^;]+;( U;)? CPU.+Mac OS X/);
+			this.isIos = /\(i[^;]+;( U;)? CPU.+Mac OS X/.test(userAgent);
 		},
-		onLoad({
-			code
-		}) {
-			this.code = code
-			document.getElementById("openApp").style.display = 'none'
-			document.getElementsByTagName("body")[0].style = ""
+		// #endif
+		onLoad(query) {
+			this.code = query?.code ?? ''
+			// #ifdef H5
+			const banner = document.getElementById('openApp')
+			if (banner) {
+				banner.style.display = 'none'
+				document.body.style.cssText = ''
+			}
+			// #endif
 		},
 		methods: {
 			download() {
+				// #ifdef H5
 				if (this.code) {
 					uni.setClipboardData({
 						data: this.code,
-						complete: (e) => {
+						complete: () => {
 							uni.hideToast()
 							/* 以下临时解决setClipboardData h5端样式和键盘弹出端错误解决方案，后续会直接内置*/
-							document.getElementById("#clipboard").style.top = '-999px';
+							const clipboard = document.getElementById('#clipboard')
+							if (clipboard) clipboard.style.top = '-999px';
 							uni.hideKeyboard()
 						}
 					})
@@ -92,9 +90,10 @@
 						window.location.href = this.downloadUrl.android
 					}
 				}
+				// #endif
 			}
 		}
-	}
+	})
 </script>
 <style lang="scss">
 	/* #ifndef APP-NVUE */

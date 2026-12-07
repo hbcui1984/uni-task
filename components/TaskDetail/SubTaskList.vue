@@ -28,7 +28,7 @@
 				v-for="(item, index) in subTasks"
 				:key="item._id"
 				class="subtask-item">
-				<checkbox-group @change="(e) => handleSubTaskStatusChange(e, item)">
+				<checkbox-group @change="handleSubTaskStatusChange($event, item)">
 					<label class="subtask-label">
 						<checkbox :checked="item.status == 2" :value="item._id" :color="skin.primary" />
 						<text :class="{ 'subtask-completed': item.status == 2 }">
@@ -54,12 +54,16 @@
 	</view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+import type { TaskRow, ValueEvent } from '@/common/task-types'
+
+export default defineComponent({
 	name: 'SubTaskList',
 	props: {
 		subTasks: {
-			type: Array,
+			type: Array as PropType<TaskRow[]>,
 			default: () => []
 		},
 		taskId: {
@@ -67,24 +71,29 @@ export default {
 			required: true
 		}
 	},
+	emits: {
+		add: (_title: string) => true,
+		'status-change': (_change: { task: TaskRow; status: number }) => true,
+		delete: (_task: TaskRow) => true
+	},
 	data() {
 		return {
 			newSubTaskTitle: ''
 		}
 	},
 	methods: {
-		handleAddSubTask() {
+		handleAddSubTask(): void {
 			if (!this.newSubTaskTitle.trim()) {
 				return
 			}
 			this.$emit('add', this.newSubTaskTitle.trim())
 			this.newSubTaskTitle = ''
 		},
-		handleSubTaskStatusChange(e, item) {
+		handleSubTaskStatusChange(e: ValueEvent<string[]>, item: TaskRow): void {
 			const newStatus = e.detail.value.length > 0 ? 2 : (item.status === 2 ? 0 : 2)
 			this.$emit('status-change', { task: item, status: newStatus })
 		},
-		handleDeleteSubTask(item) {
+		handleDeleteSubTask(item: TaskRow): void {
 			uni.showModal({
 				title: '确认删除',
 				content: `确定要删除子任务"${item.title}"吗？`,
@@ -96,7 +105,7 @@ export default {
 			})
 		}
 	}
-}
+})
 </script>
 
 <style scoped>

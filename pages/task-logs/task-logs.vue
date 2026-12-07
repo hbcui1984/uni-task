@@ -116,20 +116,48 @@
 </view>
 </template>
 
-<script>
-	import { formatDateLabel, formatTime } from '@/utils/date.js'
-	import { getCurrentUserId } from '@/utils/auth.js'
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import { formatDateLabel, formatTime } from '@/utils/date'
+	import { getCurrentUserId } from '@/utils/auth'
+	import { tabBarSkin } from '@/common/tabbar-theme'
+	import type { ClientDbResult } from '@/common/project-api'
+	import type { DateValue, MemberOption, PopupHandle, ProjectRow, TaskUser } from '@/common/task-types'
 
-	import { tabBarSkin } from '@/common/tabbar-theme.js'
-	export default {
+	type FilterType = 'project' | 'member'
+	type FilterOption = Pick<MemberOption, 'value' | 'text'>
+
+	interface ActivityLogRow {
+		_id: string
+		action_type: string
+		task_id?: string | null
+		project_id: string
+		task_name?: string
+		action_detail?: string | null
+		create_time: NonNullable<DateValue>
+		user_id: string
+		user_nickname: string
+		project_name: string
+		extra_data?: Record<string, unknown>
+	}
+
+	type ActivityLogResult =
+		| { code: 0; data: { list: ActivityLogRow[]; total: number; has_projects: boolean } }
+		| { code: -1 | 403; message: string }
+
+	interface TaskLogsApi {
+		getAllLogs(params: { project_id?: string; user_id?: string; page: number; page_size: number }): Promise<ActivityLogResult>
+	}
+
+	export default defineComponent({
 		mixins: [tabBarSkin],
 		data() {
 			return {
 				// 筛选条件
 				selectedProjectId: '',
 				selectedMemberId: '',
-				projectOptions: [],
-				memberOptions: [],
+				projectOptions: [] as FilterOption[],
+				memberOptions: [] as FilterOption[],
 
 				// 加载状态
 				loading: false,
@@ -143,7 +171,7 @@
 				},
 
 				// 数据列表
-				logs: [],
+				logs: [] as ActivityLogRow[],
 				total: 0,
 				page: 0,
 				pageSize: 20,
@@ -155,7 +183,7 @@
 				userId: '',
 
 				// 筛选面板
-				pickerType: 'project' // 'project' | 'member'
+				pickerType: 'project' as FilterType
 			}
 		},
 		computed: {
@@ -187,7 +215,7 @@
 				if (!this.logs || this.logs.length === 0) return {}
 
 				// 按天分组
-				return this.logs.reduce((groups, log) => {
+				return this.logs.reduce<Record<string, ActivityLogRow[]>>((groups, log) => {
 					const date = new Date(log.create_time).toISOString().split('T')[0]
 					if (!groups[date]) {
 						groups[date] = []
@@ -247,7 +275,7 @@
 				this.loadFailed = false
 
 				try {
-					const taskLogsCo = uniCloud.importObject('task-logs-co', {
+					const taskLogsCo: TaskLogsApi = uniCloud.importObject('task-logs-co', {
 						customUI: true // 禁用自动 loading，使用页面自带的加载状态
 					})
 					const res = await taskLogsCo.getAllLogs({
@@ -293,7 +321,7 @@
 						]))
 						.field('_id,name')
 
-					const { result } = await query.get()
+					const { result }: ClientDbResult<{ data: Pick<ProjectRow, '_id' | 'name'>[] }> = await query.get()
 
 					this.projectOptions = [{
 							value: '',
@@ -330,7 +358,7 @@
 					}
 
 					// 获取所有项目的成员
-					const { result } = await db.collection('opendb-projects')
+					const { result }: ClientDbResult<{ data: Pick<ProjectRow, 'members' | 'managers'>[] }> = await db.collection('opendb-projects')
 						.where({
 							_id: dbCmd.in(projectIds)
 						})
@@ -338,7 +366,7 @@
 						.get()
 
 					// 收集所有成员ID（去重）
-					const memberIds = new Set()
+					const memberIds = new Set<string>()
 					result.data.forEach(project => {
 						const members = Array.isArray(project.members) ? project.members : []
 						const managers = Array.isArray(project.managers) ? project.managers : []
@@ -348,7 +376,7 @@
 
 					if (memberIds.size > 0) {
 						// 获取成员详细信息
-						const { result: usersResult } = await db.collection('uni-id-users')
+						const { result: usersResult }: ClientDbResult<{ data: Pick<TaskUser, '_id' | 'nickname'>[] }> = await db.collection('uni-id-users')
 							.where({
 								_id: dbCmd.in([...memberIds])
 							})
@@ -371,13 +399,14 @@
 				}
 			},
 
-			openFilterPicker(type) {
+			openFilterPicker(type: FilterType) {
 				this.pickerType = type
-				this.$refs['filter-picker'].open()
+				const popup = this.$refs['filter-picker'] as PopupHandle
+				popup.open()
 			},
 
 			// 选中筛选项
-			selectFilterOption(item) {
+			selectFilterOption(item: FilterOption) {
 				if (this.pickerType === 'project') {
 					this.selectedProjectId = item.value
 				} else {
@@ -389,7 +418,8 @@
 
 			// 关闭筛选面板
 			closeFilterPicker() {
-				this.$refs['filter-picker'].close()
+				const popup = this.$refs['filter-picker'] as PopupHandle
+				popup.close()
 			},
 
 			// 上拉加载更多
@@ -404,8 +434,8 @@
 			formatTime,
 
 			// 获取动作图标
-			getActionIcon(actionType) {
-				const iconMap = {
+			getActionIcon(actionType: string) {
+				const iconMap: Record<string, string | undefined> = {
 					create: 'plusempty',
 					update: 'compose',
 					delete: 'trash',
@@ -415,7 +445,7 @@
 			},
 
 			// 跳转到任务详情
-			goToTaskDetail(log) {
+			goToTaskDetail(log: ActivityLogRow) {
 				if (!log.task_id) {
 					uni.showToast({
 						title: '该任务已被删除',
@@ -429,7 +459,7 @@
 			},
 
 			// 格式化详情文本（处理换行）
-			formatDetail(detail) {
+			formatDetail(detail: ActivityLogRow['action_detail']) {
 				if (!detail) return ''
 				// 将换行符转换为 <br>，并转义 HTML
 				return detail
@@ -439,7 +469,7 @@
 					.replace(/\n/g, '<br>')
 			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss">

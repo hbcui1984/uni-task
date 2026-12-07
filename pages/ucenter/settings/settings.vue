@@ -22,7 +22,7 @@
 			<!-- #ifdef APP-PLUS -->
 			<!-- 检查push过程未结束不显示，push设置项 -->
 			<uni-list-item title="清除缓存" @click="clearTmp" link></uni-list-item>
-			<uni-list-item v-show="pushIsOn != 'wait'" title="推送服务" @click.native="pushIsOn?pushServer.off():pushServer.on()"  showSwitch :switchChecked="pushIsOn"></uni-list-item>
+			<uni-list-item v-show="pushIsOn != 'wait'" title="推送服务" @click.native="pushIsOn?pushServer.off():pushServer.on()"  showSwitch :switchChecked="pushIsOn === true"></uni-list-item>
 			<!-- #endif -->
 			<!-- #ifndef H5 -->
 			<uni-list-item v-if="supportMode.includes('fingerPrint')" title="指纹识别" @click.native="startSoterAuthentication('fingerPrint')" link></uni-list-item>
@@ -37,23 +37,30 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	// #ifdef APP-PLUS
-	import pushServer from './dc-push/push.js';
+	import pushServer from './dc-push/push';
 	// #endif
 	import {
 		store,
-		mutations
-	} from '@/uni_modules/uni-id-pages/common/store.js'
-	export default {
+		mutations,
+		type UserInfo
+	} from '@/uni_modules/uni-id-pages/common/store'
+
+	type SoterMode = 'fingerPrint' | 'facial'
+
+	export default defineComponent({
 		data() {
+			const supportMode: UniNamespace.SoterAuthModes[] = []
+			const userInfo: UserInfo = {}
 			return {
 				// #ifdef APP-PLUS
-				pushServer:pushServer,
-				pushIsOn:"wait",
+				pushServer,
+				pushIsOn: 'wait' as ReturnType<typeof pushServer.isOn> | 'wait',
 				// #endif
-				supportMode:[],
-				userInfo:{}
+				supportMode,
+				userInfo
 			}
 		},
 		computed: {
@@ -96,8 +103,8 @@
 			/**
 			 * 开始生物认证
 			 */
-			startSoterAuthentication(checkAuthMode) {
-				let title = {"fingerPrint": "指纹识别", "facial": "面容识别"}[checkAuthMode]
+			startSoterAuthentication(checkAuthMode: SoterMode) {
+				const title = {"fingerPrint": "指纹识别", "facial": "面容识别"}[checkAuthMode]
 				// 检查是否开启认证
 				this.checkIsSoterEnrolledInDevice({checkAuthMode,title})
 					.then(() => {
@@ -129,8 +136,8 @@
 						})
 					})
 			},
-			checkIsSoterEnrolledInDevice({checkAuthMode,title}) {
-				return new Promise((resolve, reject) => {
+			checkIsSoterEnrolledInDevice({ checkAuthMode, title }: { checkAuthMode: SoterMode; title: string }) {
+				return new Promise<UniNamespace.CheckIsSoterEnrolledInDeviceRes>((resolve, reject) => {
 					uni.checkIsSoterEnrolledInDevice({
 						checkAuthMode,
 						success: (res) => {
@@ -175,7 +182,7 @@
 			}
 			// #endif
 		}
-	}
+	})
 </script>
 
 <style>

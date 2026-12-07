@@ -1,61 +1,81 @@
+import type { Module } from 'vuex'
+import type { ClientDbResult } from '@/common/project-api'
+import type { TaskGroup, TaskRow, TaskUser } from '@/common/task-types'
 import { createLRUCache } from '@/utils/lruCache'
+
+type ProjectPayload = { projectId: string }
+type TaskPayload = ProjectPayload & { taskId: string }
+type TaskCreateData = Pick<TaskRow, 'title' | 'content' | 'priority' | 'order'> & {
+  project_id: string
+  group_id?: string | null
+  assignee?: string
+  deadline?: number | null
+}
+type TaskResult = { errCode: string | number; errMsg?: string }
+
+interface TaskApi {
+  changeState(taskId: string, status: TaskRow['status']): Promise<TaskResult>
+  addTask(data: TaskCreateData): Promise<TaskResult & { data?: { task_id: string } }>
+  deleteTask(params: { taskId: string; project_id: string }): Promise<TaskResult>
+}
+
+type TaskGetters = { currentProjectTasks: TaskRow[] }
+
+const state = {
+  // 任务列表缓存 - 使用LRU缓存，最多100项，5分钟过期，持久化到本地
+  taskCache: createLRUCache<TaskRow[]>({
+    max: 100,
+    ttl: 5 * 60 * 1000,
+    storage: 'local',
+    storageKey: 'task_cache'
+  }),
+  // 项目成员缓存 - 10分钟过期
+  memberCache: createLRUCache<TaskUser[]>({
+    max: 50,
+    ttl: 10 * 60 * 1000,
+    storage: 'local',
+    storageKey: 'member_cache'
+  }),
+  // 分组缓存 - 5分钟过期
+  groupCache: createLRUCache<TaskGroup[]>({
+    max: 50,
+    ttl: 5 * 60 * 1000,
+    storage: 'local',
+    storageKey: 'group_cache'
+  }),
+  currentProjectId: null as string | null,
+  loading: false,
+  error: null as string | null
+}
 
 export default {
   namespaced: true,
-  state: {
-    // 任务列表缓存 - 使用LRU缓存，最多100项，5分钟过期，持久化到本地
-    taskCache: createLRUCache({
-      max: 100,
-      ttl: 5 * 60 * 1000,
-      storage: 'local',
-      storageKey: 'task_cache'
-    }),
-    // 项目成员缓存 - 10分钟过期
-    memberCache: createLRUCache({
-      max: 50,
-      ttl: 10 * 60 * 1000,
-      storage: 'local',
-      storageKey: 'member_cache'
-    }),
-    // 分组缓存 - 5分钟过期
-    groupCache: createLRUCache({
-      max: 50,
-      ttl: 5 * 60 * 1000,
-      storage: 'local',
-      storageKey: 'group_cache'
-    }),
-    // 当前项目ID
-    currentProjectId: null,
-    // 加载状态
-    loading: false,
-    // 错误信息
-    error: null
-  },
-  
+  state,
+
   mutations: {
-    SET_LOADING(state, loading) {
+    SET_LOADING(state, loading: boolean) {
       state.loading = loading
     },
-    SET_ERROR(state, error) {
+    SET_ERROR(state, error: string | null) {
       state.error = error
     },
-    SET_CURRENT_PROJECT(state, projectId) {
+    SET_CURRENT_PROJECT(state, projectId: string | null) {
       state.currentProjectId = projectId
     },
     // 缓存任务数据 - LRU缓存会自动处理过期和大小限制
-    CACHE_TASKS(state, { projectId, tasks }) {
+    CACHE_TASKS(state, { projectId, tasks }: ProjectPayload & { tasks: TaskRow[] }) {
       state.taskCache.set(projectId, tasks)
     },
     // 缓存成员数据
-    CACHE_MEMBERS(state, { projectId, members }) {
+    CACHE_MEMBERS(state, { projectId, members }: ProjectPayload & { members: TaskUser[] }) {
       state.memberCache.set(projectId, members)
     },
     // 缓存分组数据
-    CACHE_GROUPS(state, { projectId, groups }) {
+    CACHE_GROUPS(state, { projectId, groups }: ProjectPayload & { groups: TaskGroup[] }) {
       state.groupCache.set(projectId, groups)
     },
     // 更新单个任务
-    UPDATE_TASK(state, { projectId, taskId, updates }) {
+    UPDATE_TASK(state, { projectId, taskId, updates }: TaskPayload & { updates: Partial<TaskRow> }) {
       const tasks = state.taskCache.get(projectId)
       if (tasks) {
         const taskIndex = tasks.findIndex(task => task._id === taskId)
@@ -67,7 +87,7 @@ export default {
       }
     },
     // 添加新任务
-    ADD_TASK(state, { projectId, task }) {
+    ADD_TASK(state, { projectId, task }: ProjectPayload & { task: TaskRow }) {
       const tasks = state.taskCache.get(projectId)
       if (tasks) {
         tasks.unshift(task)
@@ -76,7 +96,7 @@ export default {
       }
     },
     // 删除任务
-    REMOVE_TASK(state, { projectId, taskId }) {
+    REMOVE_TASK(state, { projectId, taskId }: TaskPayload) {
       const tasks = state.taskCache.get(projectId)
       if (tasks) {
         const taskIndex = tasks.findIndex(task => task._id === taskId)
@@ -88,7 +108,7 @@ export default {
       }
     },
     // 清除缓存
-    CLEAR_CACHE(state, projectId) {
+    CLEAR_CACHE(state, projectId?: string | null) {
       if (projectId) {
         state.taskCache.delete(projectId)
         state.memberCache.delete(projectId)
@@ -100,10 +120,10 @@ export default {
       }
     }
   },
-  
+
   actions: {
     // 加载项目任务
-    async loadProjectTasks({ commit, state }, projectId) {
+    async loadProjectTasks({ commit, state }, projectId: string) {
       try {
         commit('SET_LOADING', true)
         commit('SET_ERROR', null)
@@ -116,9 +136,9 @@ export default {
 
         // 从服务器加载数据
         const db = uniCloud.database()
-        const { result } = await db.collection('opendb-task')
+        const { result }: ClientDbResult<{ data: TaskRow[] }> = await db.collection('opendb-task')
           .where(`project_id=='${projectId}' && status!=2`)
-          .orderBy('create_date desc')
+          .orderBy('create_date', 'desc')
           .get()
 
         commit('CACHE_TASKS', { projectId, tasks: result.data })
@@ -133,7 +153,7 @@ export default {
     },
 
     // 加载项目成员
-    async loadProjectMembers({ commit, state }, projectId) {
+    async loadProjectMembers({ commit, state }, projectId: string) {
       try {
         // 检查缓存 - LRU缓存会自动处理过期
         const cachedMembers = state.memberCache.get(projectId)
@@ -142,7 +162,7 @@ export default {
         }
 
         // 从服务器加载
-        const projectObj = uniCloud.importObject('project-co')
+        const projectObj: { getMembersList(projectId: string): Promise<TaskUser[]> } = uniCloud.importObject('project-co')
         const members = await projectObj.getMembersList(projectId)
 
         commit('CACHE_MEMBERS', { projectId, members })
@@ -155,7 +175,7 @@ export default {
     },
 
     // 加载项目分组
-    async loadProjectGroups({ commit, state }, projectId) {
+    async loadProjectGroups({ commit, state }, projectId: string) {
       try {
         // 检查缓存 - LRU缓存会自动处理过期
         const cachedGroups = state.groupCache.get(projectId)
@@ -165,9 +185,9 @@ export default {
 
         // 从服务器加载
         const db = uniCloud.database()
-        const { result } = await db.collection('task-group')
+        const { result }: ClientDbResult<{ data: TaskGroup[] }> = await db.collection('task-group')
           .where(`project_id=='${projectId}'`)
-          .orderBy('order asc')
+          .orderBy('order', 'asc')
           .get()
 
         commit('CACHE_GROUPS', { projectId, groups: result.data })
@@ -178,32 +198,32 @@ export default {
         throw error
       }
     },
-    
+
     // 更新任务状态
-    async updateTaskStatus({ commit }, { projectId, taskId, status }) {
+    async updateTaskStatus({ commit }, { projectId, taskId, status }: TaskPayload & Pick<TaskRow, 'status'>) {
       try {
-        const taskObj = uniCloud.importObject('task-co')
+        const taskObj: TaskApi = uniCloud.importObject('task-co')
         await taskObj.changeState(taskId, status)
-        
-        commit('UPDATE_TASK', { 
-          projectId, 
-          taskId, 
-          updates: { status } 
+
+        commit('UPDATE_TASK', {
+          projectId,
+          taskId,
+          updates: { status }
         })
-        
+
         return true
       } catch (error) {
         console.error('更新任务状态失败:', error)
         throw error
       }
     },
-    
+
     // 创建新任务
-    async createTask({ commit }, { projectId, taskData }) {
+    async createTask({ commit }, { projectId, taskData }: ProjectPayload & { taskData: TaskCreateData }) {
       try {
-        const taskObj = uniCloud.importObject('task-co')
+        const taskObj: TaskApi = uniCloud.importObject('task-co')
         const result = await taskObj.addTask(taskData)
-        
+
         commit('ADD_TASK', { projectId, task: result })
         return result
       } catch (error) {
@@ -211,11 +231,11 @@ export default {
         throw error
       }
     },
-    
+
     // 删除任务（通过云对象，包含权限检查）
-    async deleteTask({ commit }, { projectId, taskId }) {
+    async deleteTask({ commit }, { projectId, taskId }: TaskPayload) {
       try {
-        const taskObj = uniCloud.importObject('task-co')
+        const taskObj: TaskApi = uniCloud.importObject('task-co')
         const result = await taskObj.deleteTask({ taskId, project_id: projectId })
 
         if (result.errCode) {
@@ -229,18 +249,18 @@ export default {
         throw error
       }
     },
-    
+
     // 设置当前项目
-    setCurrentProject({ commit }, projectId) {
+    setCurrentProject({ commit }, projectId: string | null) {
       commit('SET_CURRENT_PROJECT', projectId)
     },
-    
+
     // 清除项目缓存
-    clearProjectCache({ commit }, projectId) {
+    clearProjectCache({ commit }, projectId?: string | null) {
       commit('CLEAR_CACHE', projectId)
     }
   },
-  
+
   getters: {
     // 获取当前项目的任务
     currentProjectTasks: (state) => {
@@ -264,12 +284,12 @@ export default {
     },
 
     // 获取未完成任务数量
-    unfinishedTaskCount: (state, getters) => {
+    unfinishedTaskCount: (_state, getters: TaskGetters) => {
       return getters.currentProjectTasks.filter(task => task.status !== 2).length
     },
 
     // 获取逾期任务数量
-    overdueTaskCount: (state, getters) => {
+    overdueTaskCount: (_state, getters: TaskGetters) => {
       const now = new Date()
       return getters.currentProjectTasks.filter(task =>
         task.deadline && new Date(task.deadline) < now && task.status !== 2
@@ -283,4 +303,4 @@ export default {
       groups: state.groupCache.stats()
     })
   }
-} 
+} satisfies Module<typeof state, unknown>

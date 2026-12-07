@@ -144,6 +144,14 @@ async function exercise(session, row, dir, reference, theme) {
   await shot('dates')
   check(await page.locator('.assignee-selector .assignee-name').innerText() === names.long &&
     await page.locator('.deadline-picker .deadline-text').innerText() === '2027-05-01', '父任务负责人或日期被改动')
+
+  const cancelHint = width >= 800 ? 'Esc取消' : '点击空白处取消'
+  await press(target.locator('.subtask-actions .uniui-compose'))
+  await page.locator('.subtask-edit-form input').fill('')
+  await page.getByText(`输入标题，回车保存，${cancelHint}`, { exact: true }).waitFor()
+  const subtaskCard = page.locator('.card').filter({ has: page.getByText('子任务', { exact: true }) })
+  await press(subtaskCard.locator('.card-header-action'))
+  await page.getByText(`输入标题，回车创建，${cancelHint}`, { exact: true }).waitFor()
 }
 
 async function main() {

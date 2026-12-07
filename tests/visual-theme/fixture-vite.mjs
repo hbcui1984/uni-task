@@ -7,7 +7,7 @@ export default {
     name: 'visual-fixture-cloud',
     enforce: 'pre',
     transform(code, id) {
-      if (/\.(?:vue|js)(?:\?|$)/.test(id) && (!id.includes('/node_modules/') || id.includes('/unicloud-db/'))) {
+      if (/\.(?:vue|[jt]s)(?:\?|$)/.test(id) && (!id.includes('/node_modules/') || id.includes('/unicloud-db/'))) {
         if (/\buniCloud\./.test(code)) return code.replace(/\buniCloud\./g, 'globalThis.__visualCloud.')
       }
     }

@@ -50,19 +50,18 @@ uni-task/
 │       ├── task.js         # 任务状态（核心，7KB+）
 │       └── error.js        # 错误状态
 ├── utils/                   # 工具函数
-│   ├── auth.js             # 认证相关
-│   ├── date.js             # 日期处理
-│   ├── task.js             # 任务相关
-│   ├── responsive.js       # 响应式布局
-│   ├── errorHandler.js     # 错误处理
-│   ├── lruCache.js         # LRU 缓存
-│   └── performance.js      # 性能监控
+│   ├── auth.ts             # 认证相关
+│   ├── date.ts             # 日期处理
+│   ├── task.ts             # 任务相关
+│   ├── responsive.ts       # 响应式布局
+│   ├── errorHandler.ts     # 错误处理
+│   ├── lruCache.ts         # LRU 缓存
+│   └── performance.ts      # 性能监控
 ├── common/                  # 公共资源
-│   ├── theme.js            # 主题配置（颜色、间距、字体等）
+│   ├── theme.ts            # 主题配置（颜色、间距、字体等）
 │   ├── theme.scss          # 主题样式变量
 │   ├── global.scss         # 全局样式
-│   ├── uni.css             # uni-app 公共样式
-│   └── appInit.js          # 应用初始化
+│   └── uni.css             # uni-app 公共样式
 ├── js_sdk/                  # JS SDK
 │   └── uni-id-pages/       # uni-id 页面 store
 ├── uniCloud-aliyun/        # 云开发
@@ -145,10 +144,10 @@ uni-task/
 - 支持 topWindow（宽屏适配，≥800px）
 - uniIdRouter 配置自动登录拦截
 
-### uni-starter.config.js
-应用配置文件，挂载到 `getApp().globalData.config`
+### uni-starter.config.ts
+应用说明、下载链接等配置，由页面直接导入。
 
-### common/theme.js
+### common/theme.ts
 主题配置，定义颜色、间距、字体、圆角、阴影、过渡动画等设计规范
 
 ## 开发注意事项
@@ -158,7 +157,7 @@ uni-task/
 - 不要提示用户上传云对象/云函数
 
 ### 代码规范
-1. Vue 3 Composition API 与 Options API 混用
+1. Vue 3 Composition API 与 Options API 混用，项目自有页面与业务模块使用 TypeScript
 2. 条件编译：`#ifdef VUE3` / `#ifdef H5` 等
 3. 使用 Vuex 进行状态管理
 4. 云对象调用使用 `uniCloud.importObject()`
@@ -226,6 +225,9 @@ module.exports = {
 ```bash
 # 安装依赖
 npm install
+
+# 前端类型检查
+npm run typecheck
 
 # 日志查看
 npm run logcat:web

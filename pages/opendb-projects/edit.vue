@@ -125,7 +125,7 @@
 				<view class="member-summary" v-if="memberList.length > 0">
 					<view class="member-avatars">
 						<view v-for="(member, index) in memberList.slice(0, 5)" :key="member._id" class="member-avatar">
-							<text class="avatar-text">{{ getAvatarText(member.nickname) }}</text>
+							<text class="avatar-text">{{ getAvatarText(member.nickname ?? '') }}</text>
 						</view>
 						<view v-if="memberList.length > 5" class="member-avatar more">
 							<text class="avatar-text">+{{ memberList.length - 5 }}</text>
@@ -192,25 +192,39 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import {
 		validator
-	} from '../../js_sdk/validator/opendb-projects.js';
+	} from '../../js_sdk/validator/opendb-projects';
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
-	import { getAvatarText } from '@/utils/task.js'
-	import { responsiveMixin } from '@/utils/responsive.js'
-	import { isProjectManager } from '@/utils/auth.js'
+	import { getAvatarText } from '@/utils/task'
+	import { responsiveMixin } from '@/utils/responsive'
+	import { isProjectManager } from '@/utils/auth'
+	import type { ClientDbResult, ProjectApi, ProjectText } from '@/common/project-api'
+	import type { FormHandle, ProjectCover, ProjectRow, TaskUser } from '@/common/task-types'
+
+	interface ProjectStats {
+		memberCount: number
+		taskCount: number
+		completedCount: number
+		completionRate: number
+	}
+
+	type MemberSummary = Pick<TaskUser, '_id' | 'nickname'>
+	type TaskCountResult = ClientDbResult<{ total: number }>
 
 	const db = uniCloud.database();
 	const dbCollectionName = 'opendb-projects';
 
-	export default {
+	export default defineComponent({
 		components: {
 			CustomNavBar
 		},
 		mixins: [responsiveMixin],
 		data() {
 			return {
+				formDataId: '',
 				formData: {
 					"name": "",
 					"description": "",
@@ -219,18 +233,19 @@
 					"archived_date": null,
 					"members": [],
 					"managers": []
-				},
-				projectStats: null,
-				memberList: [],
+				} as Omit<ProjectRow, '_id'>,
+				projectStats: null as ProjectStats | null,
+				memberList: [] as MemberSummary[],
 				isManager: false // 是否是项目管理员
 			}
 		},
 		onLoad(e) {
-			this.formDataId = e.id
+			this.formDataId = e.id ?? ''
 			this.getDetail(this.formDataId)
 		},
 		onReady() {
-			this.$refs.form.setRules({ name: validator.name })
+			const form = this.$refs.form as FormHandle<ProjectText>
+			form.setRules({ name: validator.name })
 		},
 		methods: {
 			async submit() {
@@ -238,12 +253,13 @@
 					mask: true
 				})
 				try {
-					const value = await this.$refs.form.submit().catch(() => null)
+					const form = this.$refs.form as FormHandle<ProjectText>
+					const value = await form.submit().catch(() => null)
 					if (!value) return
 
-					const projectCo = uniCloud.importObject('project-co')
+					const projectCo: ProjectApi = uniCloud.importObject('project-co')
 					const res = await projectCo.updateProject(this.formDataId, value)
-					if (res.errCode && res.errCode !== 0) {
+					if (res.errCode !== 0) {
 						throw new Error(res.errMsg || '更新失败')
 					}
 					uni.showToast({
@@ -264,14 +280,14 @@
 
 			/**
 			 * 获取表单数据
-			 * @param {Object} id
 			 */
-			async getDetail(id) {
+			async getDetail(id: string) {
 				uni.showLoading({
 					mask: true
 				})
 				try {
-					const res = await db.collection(dbCollectionName).doc(id)
+					if (!id) throw new Error('项目不存在或您无权查看')
+					const res: ClientDbResult<{ data: ProjectRow[] }> = await db.collection(dbCollectionName).doc(id)
 						.field('name,description,cover,archived,archived_date,members,managers').get()
 					const data = res.result.data[0]
 					if (data) {
@@ -314,7 +330,7 @@
 					}
 
 					const dbCmd = db.command
-					const res = await db.collection('uni-id-users')
+					const res: ClientDbResult<{ data: MemberSummary[] }> = await db.collection('uni-id-users')
 						.where({
 							_id: dbCmd.in(memberIds)
 						})
@@ -333,7 +349,7 @@
 			async loadProjectStats() {
 				try {
 					// 获取任务总数和完成数
-					const [totalRes, completedRes] = await Promise.all([
+					const [totalRes, completedRes]: [TaskCountResult, TaskCountResult] = await Promise.all([
 						db.collection('opendb-task')
 							.where({
 								project_id: this.formDataId
@@ -387,13 +403,13 @@
 			 * 检查当前用户是否是管理员
 			 */
 			checkIsManager() {
-				this.isManager = isProjectManager(this.formData.managers)
+				this.isManager = Boolean(isProjectManager(this.formData.managers ?? []))
 			},
 
-			async saveCover(cover) {
-				const projectCo = uniCloud.importObject('project-co', { customUI: true })
+			async saveCover(cover: ProjectCover | null) {
+				const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 				const result = await projectCo.updateProject(this.formDataId, { cover })
-				if (result.errCode) throw new Error(result.errMsg || '保存封面失败')
+				if (result.errCode !== 0) throw new Error(result.errMsg || '保存封面失败')
 				this.formData.cover = cover
 				this.getOpenerEventChannel().emit('refreshData')
 			},
@@ -439,9 +455,9 @@
 									filePath: tempFilePath,
 									cloudPath: `project-covers/${this.formDataId}_${Date.now()}.jpg`,
 									success: async (uploadRes) => {
-										const coverData = {
+										const coverData: ProjectCover = {
 											url: uploadRes.fileID,
-											name: uploadRes.fileID.split('/').pop(),
+											name: uploadRes.fileID.split('/').pop() ?? '',
 											size: info.size
 										}
 										try {
@@ -531,9 +547,9 @@
 					success: async (res) => {
 						if (!res.confirm) return
 						try {
-							const projectCo = uniCloud.importObject('project-co', { customUI: true })
+							const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 							const result = await projectCo.toggleArchive(this.formDataId, isArchiving)
-							if (result.errCode) throw new Error(result.errMsg || '项目归档操作失败')
+							if (result.errCode !== 0) throw new Error(result.errMsg || '项目归档操作失败')
 							this.formData.archived = result.data.archived
 							uni.showToast({ title: result.errMsg, icon: 'none' })
 							uni.$emit('refresh-projects')
@@ -568,10 +584,10 @@
 							uni.showLoading({ title: '删除中...', mask: true })
 							try {
 								// 使用云对象删除项目（权限在云对象中校验）
-								const projectCo = uniCloud.importObject('project-co')
+								const projectCo: ProjectApi = uniCloud.importObject('project-co')
 								const result = await projectCo.deleteProject(this.formDataId)
 
-								if (result.errCode && result.errCode !== 0) {
+								if (result.errCode !== 0) {
 									throw new Error(result.errMsg || '删除失败')
 								}
 
@@ -604,7 +620,7 @@
 			 */
 			getAvatarText
 		}
-	}
+	})
 </script>
 
 <style lang="scss">

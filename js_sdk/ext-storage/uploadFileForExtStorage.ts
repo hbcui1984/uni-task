@@ -1,3 +1,25 @@
+type StorageProvider = 'unicloud' | 'extStorage'
+type UploadParameters = { cloudPath: string; domain: string }
+type UploadResult = { cloudPath: string; fileID: string; fileURL: string }
+type UploadPolicy = UploadResult & { uploadFileOptions: Omit<UniApp.UploadFileOption, 'filePath'> }
+type StorageOptions = {
+	provider?: StorageProvider
+	domain?: string
+	fileID2fileURL?: boolean
+	uploadFileOptions?: (params: UploadParameters) => Promise<UploadPolicy>
+}
+type UploadOptions = UniCloudNamespace.UploadFileOptions & { provider?: StorageProvider }
+type TempUrlOptions = UniCloudNamespace.GetTempFileURLOptions & { provider?: StorageProvider }
+type DeleteOptions = UniCloudNamespace.DeleteFileOptions & { provider?: StorageProvider }
+
+declare global {
+	namespace UniCloudNamespace {
+		interface UniCloud {
+			setCloudStorage(options?: Pick<StorageOptions, 'domain' | 'fileID2fileURL'> & { provider?: StorageProvider | null }): void
+		}
+	}
+}
+
 /**
  * 设置 uniCloud.uploadFile 默认上传到扩展存储
  * @param {String} provider 云储存供应商
@@ -7,7 +29,7 @@
  * @param {Boolean} fileID2fileURL 是否将fileID转为fileURL
  * @param {Function} uploadFileOptions 获取上传参数的函数，仅扩展存储有效
  */
-function init(options = {}) {
+function init(options: StorageOptions = {}) {
 	let {
 		provider: defaultProvider,
 	} = options;
@@ -15,42 +37,18 @@ function init(options = {}) {
 	let extStorage = new ExtStorage(options);
 
 	const uploadFile = uniCloud.uploadFile;
-	uniCloud.uploadFile = (...e) => {
-		let options = e[0] || {};
-		let {
-			provider = defaultProvider
-		} = options;
-		if (provider === "extStorage") {
-			return extStorage.uploadFile(...e);
-		} else {
-			return uploadFile(...e);
-		}
+	uniCloud.uploadFile = (options: UploadOptions) => {
+		return (options?.provider ?? defaultProvider) === 'extStorage' ? extStorage.uploadFile(options) : uploadFile(options)
 	}
 
 	const getTempFileURL = uniCloud.getTempFileURL;
-	uniCloud.getTempFileURL = (...e) => {
-		let options = e[0] || {};
-		let {
-			provider = defaultProvider
-		} = options;
-		if (provider === "extStorage") {
-			return extStorage.getTempFileURL(...e);
-		} else {
-			return getTempFileURL(...e);
-		}
+	uniCloud.getTempFileURL = (options: TempUrlOptions) => {
+		return (options?.provider ?? defaultProvider) === 'extStorage' ? extStorage.getTempFileURL(options) : getTempFileURL(options)
 	}
 
 	const deleteFile = uniCloud.deleteFile;
-	uniCloud.deleteFile = (...e) => {
-		let options = e[0] || {};
-		let {
-			provider = defaultProvider
-		} = options;
-		if (provider === "extStorage") {
-			return extStorage.deleteFile(...e);
-		} else {
-			return deleteFile(...e);
-		}
+	uniCloud.deleteFile = (options: DeleteOptions) => {
+		return (options?.provider ?? defaultProvider) === 'extStorage' ? extStorage.deleteFile(options) : deleteFile(options)
 	}
 
 	uniCloud.setCloudStorage = (data={}) => {
@@ -75,11 +73,15 @@ export default {
 }
 
 class ExtStorage {
-	constructor(data = {}) {
+	private readonly uploadFileOptions: StorageOptions['uploadFileOptions']
+	domain: string
+	fileID2fileURL: boolean
+
+	constructor(data: StorageOptions = {}) {
 		let {
 			uploadFileOptions,
-			domain,
-			fileID2fileURL
+			domain = '',
+			fileID2fileURL = false
 		} = data;
 		this.uploadFileOptions = uploadFileOptions;
 		this.domain = domain;
@@ -87,13 +89,14 @@ class ExtStorage {
 	}
 
 	// 上传文件
-	uploadFile(options) {
+	uploadFile(options: UploadOptions) {
 		let {
 			filePath,
 			cloudPath,
 		} = options;
-		const promiseRes = new Promise(async (resolve, reject) => {
+		const promiseRes = new Promise<UploadResult>(async (resolve, reject) => {
 			try {
+				if (!this.uploadFileOptions) throw new Error('缺少扩展存储上传参数配置')
 				const uploadFileOptionsRes = await this.uploadFileOptions({
 					cloudPath,
 					domain: this.domain
@@ -114,11 +117,11 @@ class ExtStorage {
 						resolve(res);
 					},
 					fail: (err) => {
-						if (typeof options.fail === "function") options.fail(err);
+						options.fail?.(err as UniCloudNamespace.GeneralCallbackResult);
 						reject(err);
 					},
 					complete: () => {
-						if (typeof options.complete === "function") options.complete();
+						(options.complete as (() => void) | undefined)?.();
 					}
 				});
 				// 监听上传进度
@@ -127,17 +130,18 @@ class ExtStorage {
 						const total = progressEvent.totalBytesExpectedToSend;
 						const loaded = progressEvent.totalBytesSent;
 						const progress = Math.round(loaded * 100 / total);
-						options.onUploadProgress({
+						const progressInfo = {
 							total,
 							loaded,
 							progress
-						});
+						};
+						options.onUploadProgress(progressInfo);
 					}
 				});
 			} catch (err) {
-				if (typeof options.fail === "function") options.fail(err);
+				options.fail?.(err as UniCloudNamespace.GeneralCallbackResult);
 				reject(err);
-				if (typeof options.complete === "function") options.complete();
+				(options.complete as (() => void) | undefined)?.();
 			}
 		});
 		promiseRes.catch(() => {
@@ -147,14 +151,14 @@ class ExtStorage {
 	}
 
 	// 获取临时文件下载地址
-	getTempFileURL(options = {}) {
+	getTempFileURL(options: TempUrlOptions) {
 		let {
 			fileList
 		} = options;
 
-		return new Promise((resolve, reject) => {
+		return new Promise<UniCloudNamespace.GetTempFileURLResult>((resolve) => {
 			let res = {
-				fileList: fileList.map((item, index) => {
+				fileList: fileList.map((item: string) => {
 					let cloudPath = getCloudPath(item);
 					return {
 						fileID: item,
@@ -164,26 +168,26 @@ class ExtStorage {
 			}
 			if (typeof options.success === "function") options.success(res);
 			resolve(res);
-			if (typeof options.complete === "function") options.complete();
+			(options.complete as (() => void) | undefined)?.();
 		});
 	}
 
 	// 删除文件
-	deleteFile(options = {}) {
+	deleteFile(options: DeleteOptions) {
 		// 扩展存储不允许前端删除文件（故此处直接返回）
-		return new Promise((resolve, reject) => {
+		return new Promise<UniCloudNamespace.DeleteFileResult>((resolve) => {
 			let res = {
 				fileList: []
 			};
 			if (typeof options.success === "function") options.success(res);
 			resolve(res);
-			if (typeof options.complete === "function") options.complete();
+			(options.complete as (() => void) | undefined)?.();
 		});
 	}
 
 }
 
-function getCloudPath(cloudPath) {
+function getCloudPath(cloudPath: string) {
 	const qiniuPrefix = 'qiniu://';
 	if (cloudPath.indexOf(qiniuPrefix) === 0) {
 		cloudPath = cloudPath.substring(qiniuPrefix.length);

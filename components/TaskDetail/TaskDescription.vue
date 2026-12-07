@@ -9,16 +9,20 @@
 	</view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+import type { TaskRow } from '@/common/task-types'
+
+export default defineComponent({
 	name: 'TaskDescription',
 	props: {
 		task: {
-			type: Object,
+			type: Object as PropType<Pick<TaskRow, 'content'>>,
 			required: true
 		}
 	}
-}
+})
 </script>
 
 <style scoped>

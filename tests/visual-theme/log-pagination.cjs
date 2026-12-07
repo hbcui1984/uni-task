@@ -11,11 +11,8 @@ const logs = ['第一页动态', '第二页动态', '旧筛选动态', '筛选�
 const success = (entry, total) => ({ response: { code: 0, data: { list: [entry], total, has_projects: true } } })
 
 async function verify(browser, dist, width, logPages, run) {
-  const { page, ctx, go, faults } = await openSession(browser, dist, width, width < 768, { logPages })
+  const { page, ctx, go, faults } = await openSession(browser, dist, width, width < 768, { logPages, viewerUid: 'u-a' })
   try {
-    await ctx.addInitScript(() => {
-      localStorage.setItem('uni-id-pages-userInfo', JSON.stringify({ type: 'object', data: { _id: 'u-a' } }))
-    })
     await go('activity')
     await run(page)
     assert.deepEqual(faults, [])

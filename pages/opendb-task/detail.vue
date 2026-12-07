@@ -95,14 +95,14 @@
 								<view class="meta-value">
 									<view class="assignee-selector-wrapper">
 										<view class="assignee-selector" @click.stop="toggleMainAssigneeDropdown">
-											<view v-if="assignee && getAssigneeInfo(assignee)" class="assignee-avatar">
-												<image v-if="getAssigneeInfo(assignee).avatar" :src="getAssigneeInfo(assignee).avatar" mode="aspectFill"></image>
-												<text v-else class="avatar-text">{{getAssigneeInfo(assignee).text.slice(0,1)}}</text>
+											<view v-if="mainAssignee" class="assignee-avatar">
+												<image v-if="mainAssignee.avatar" :src="mainAssignee.avatar" mode="aspectFill"></image>
+												<text v-else class="avatar-text">{{mainAssignee.text.slice(0,1)}}</text>
 											</view>
 											<view v-else class="assignee-placeholder">
 												<uni-icons type="plusempty" size="16" color="#9ca3af"></uni-icons>
 											</view>
-											<text class="assignee-name">{{assignee ? getAssigneeInfo(assignee)?.text : '未分配'}}</text>
+											<text class="assignee-name">{{assignee ? mainAssignee?.text : '未分配'}}</text>
 											<uni-icons type="bottom" size="12" color="#9ca3af"></uni-icons>
 										</view>
 										<!-- 负责人下拉选择 -->
@@ -271,9 +271,9 @@
 									v-for="(item, index) in imageAttachments"
 									:key="'img-' + index"
 									class="attachment-grid-item image-attachment-item"
-									@click="previewImage(item.url, index)"
+									@click="previewImage(item.url)"
 								>
-									<image :src="item.url" mode="aspectFill" class="image-thumbnail"></image>
+									<image :src="item.url || ''" mode="aspectFill" class="image-thumbnail"></image>
 									<view class="image-overlay">
 										<uni-icons type="eye" size="20" color="#fff"></uni-icons>
 									</view>
@@ -368,15 +368,15 @@
 										<text class="subtask-title subtask-title-clickable" :class="{'task-completed': item.status > 0}">
 											{{item.title}}
 										</text>
-										<view v-if="item.status == 2 && item.completion_uid && item.completion_uid.length > 0" class="subtask-completion">
-											{{item.completion_uid[0].nickname}} 于 {{formatDate(item.completion_date)}} 完成
+										<view v-if="item.status == 2 && Array.isArray(item.completion_uid) && item.completion_uid.length > 0" class="subtask-completion">
+											{{item.completion_uid[0].nickname}} 于 {{formatDate(item.completion_date ?? '')}} 完成
 										</view>
 									</view>
 								</view>
 
 								<view v-if="!item.status" class="subtask-meta">
 									<!-- 截止日期 -->
-									<picker class="subtask-deadline" mode="date" :value="formatDate(item.deadline)"
+									<picker class="subtask-deadline" mode="date" :value="formatDate(item.deadline ?? '')"
 										:class="{'deadline-overdue': item.deadline && new Date(item.deadline) < new Date()}"
 										@change="setSubTaskDeadline(item._id, $event.detail.value)">
 										<text>{{item.deadline ? formatDate(item.deadline) : '设置日期'}}</text>
@@ -462,12 +462,12 @@
 					<view class="comment-list">
 						<view v-for="(item, index) in commentList" :key="index" class="comment-item">
 							<view class="comment-avatar">
-								<text>{{item.user_id[0].nickname.slice(0, 1)}}</text>
+								<text>{{item.user_id[0]?.nickname?.slice(0, 1) || '?'}}</text>
 							</view>
 							<view class="comment-content">
 								<view class="comment-header">
-									<text class="comment-author">{{item.user_id[0].nickname}}</text>
-									<view class="comment-actions" v-if="isCommentAuthor(item.user_id[0]._id)">
+									<text class="comment-author">{{item.user_id[0]?.nickname || '未知用户'}}</text>
+									<view class="comment-actions" v-if="isCommentAuthor(item.user_id[0]?._id)">
 										<uni-icons type="compose" size="14" color="#6c757d" @click="openCommentPopup(item._id, item.content)"></uni-icons>
 										<uni-icons type="trash" size="14" color="#e74c3c" @click="delComment(item._id)"></uni-icons>
 									</view>
@@ -703,27 +703,47 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
 	import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
-	import { enumConverter } from '@/js_sdk/validator/opendb-task.js'
-	import { formatDate } from '@/utils/date.js'
-	import { responsiveMixin } from '@/utils/responsive.js'
-	import { getCurrentUserId } from '@/utils/auth.js'
+	import type {
+		DatabaseListHandle, DateValue, MemberOption, PopupHandle, TaskAttachment,
+		TaskGroup, TaskRow, TaskUser, ValueEvent
+	} from '@/common/task-types'
+	import { enumConverter } from '@/js_sdk/validator/opendb-task'
+	import { formatDate } from '@/utils/date'
+	import { isWideScreen } from '@/utils/responsive'
+	import { getCurrentUserId } from '@/utils/auth'
 	import {
 		getAssigneeId, getAttachmentExtension, getAvatarColor, getPriorityText,
 		getTaskMemberOptions, isImageAttachment, PRIORITY_OPTIONS
-	} from '@/utils/task.js'
+	} from '@/utils/task'
 
-	const projectObj = uniCloud.importObject('project-co')
-	const taskObj = uniCloud.importObject('task-co')
+	type ParentTask = Pick<TaskRow, '_id' | 'title'>
+	type TaskComment = { _id: string; content: string; user_id: TaskUser[] }
+	type TaskLog = { _id: string; action_type: string; action_detail: string; create_time: DateValue; user_id?: TaskUser[] }
+	type CommentPart = { type: 'text' | 'mention'; content: string }
+	type CommentInput = { task_id: string; content: string; mentioned_users?: string[] }
+	type AddedTaskId = { id?: string; _id?: string }
+	type DetailPopup = 'popup-task-edit' | 'popup-assignee-set' | 'popup-comment-edit' | 'popup-group-select'
+	type TaskActionResult = { errCode?: string | number; errMsg?: string }
+	interface TaskObject {
+		changeState(taskId: string, status: 0 | 2): Promise<TaskActionResult>
+		deleteTask(params: { taskId: string; project_id?: string }): Promise<TaskActionResult>
+		deleteAttachment(taskId: string, index: number, item: TaskAttachment): Promise<TaskActionResult>
+		addComment(params: CommentInput): Promise<TaskActionResult>
+		deleteComment(params: { comment_id: string }): Promise<TaskActionResult>
+	}
 
-	export default {
+	const projectObj: { getMembersList(projectId: string): Promise<TaskUser[]> } = uniCloud.importObject('project-co')
+	const taskObj: TaskObject = uniCloud.importObject('task-co')
+
+	export default defineComponent({
 		components: {
 			CustomNavBar,
 			TaskAssigneeBadge
 		},
-		mixins: [responsiveMixin],
 		data() {
 			return {
 				queryWhere: '',
@@ -739,13 +759,13 @@
 				options: {
 					...enumConverter
 				},
-				members: [],
-				assignee: '',
+				members: [] as MemberOption[],
+				assignee: '' as string | null,
 				deadline: '',
 				oldDeadline: '',
-				attachments: [],
-				files: [],
-				subTasks: [],
+				attachments: [] as TaskAttachment[],
+				files: [] as TaskAttachment[],
+				subTasks: [] as TaskRow[],
 				addSubStatus: false,
 				subTaskForm: {
 					title: '',
@@ -757,30 +777,30 @@
 				editTaskId: "",
 				editTaskContent: '',
 				editingSubTaskId: '',
-				commentList: [],
+				commentList: [] as TaskComment[],
 				commentMaxLength: 2000,
 				comment: '',
 				editCommentId: '',
 				editCommentContent: '',
 				currentTaskId: '',
 				currentTaskAssignee: '',
-				taskLogs: [],
-				groups: [],
+				taskLogs: [] as TaskLog[],
+				groups: [] as TaskGroup[],
 				pickerOpen: false,
-				groupId: '',
+				groupId: '' as string | null,
 				currentUserId: '',
 				// @提及功能相关
 				showMentionList: false,
 				mentionKeyword: '',
 				mentionPosition: 0,
-				mentionedUsers: [],
+				mentionedUsers: [] as MemberOption[],
 				// 主任务负责人下拉选择
 				showMainAssigneeDropdown: false,
 				mainAssigneeSearchKeyword: '',
 				// 子任务负责人下拉选择
 				openSubTaskAssigneeId: '',
 				// 父任务信息
-				parentTask: null,
+				parentTask: null as ParentTask | null,
 				// 优先级下拉选择
 				showPriorityDropdown: false,
 				priority: 0,
@@ -789,8 +809,12 @@
 			}
 		},
 		computed: {
+			isWideScreen,
 			completedSubTasksCount() {
 				return this.subTasks.filter(task => task.status > 0).length
+			},
+			mainAssignee(): MemberOption | undefined {
+				return this.assignee ? this.getAssigneeInfo(this.assignee) : undefined
 			},
 			filteredMainAssigneeMembers() {
 				if (!this.mainAssigneeSearchKeyword) {
@@ -825,9 +849,9 @@
 				)
 			}
 		},
-		onLoad(e) {
-			this.taskId = e.id
-			this.projectId = e.pid
+		onLoad(e: { id?: string; pid?: string }) {
+			this.taskId = e.id || ''
+			this.projectId = e.pid || ''
 			let self = this;
 
 			// 获取当前用户ID
@@ -853,7 +877,14 @@
 			getAssigneeId,
 			getAvatarColor,
 			getPriorityText,
-			subTaskPlaceholder(action) {
+			getPopup(name: DetailPopup): PopupHandle {
+				return this.$refs[name] as PopupHandle
+			},
+			refreshTaskDetail() {
+				const udb = this.$refs.udb as DatabaseListHandle | undefined
+				udb?.loadData({ clear: true })
+			},
+			subTaskPlaceholder(action: '保存' | '创建') {
 				let hint = `输入标题，回车${action}`
 				// #ifdef H5
 				hint += this.isWideScreen ? '，Esc取消' : '，点击空白处取消'
@@ -871,27 +902,27 @@
 				}
 			},
 
-			handleLoad(data, ended, pagination) {
+			handleLoad(data: TaskRow | undefined) {
+				if (!data) return
 				this.detailLoaded = true
 				this.assignee = getAssigneeId(data.assignee) || ''
 				this.deadline = data.deadline ? this.formatDate(data.deadline) : '';
 				this.oldDeadline = this.deadline;
 				this.attachments = data.attachments ? data.attachments : [];
-				this.groupId = data.group_id ? data.group_id : '';
+				this.groupId = (Array.isArray(data.group_id) ? data.group_id[0]?._id : data.group_id) || '';
 				this.priority = data.priority || 0;
 
-				let fileList = []
-				this.attachments.forEach(item => {
-					fileList.push(item.fileID)
-				})
+				const fileList = this.attachments.map(item => item.fileID).filter((id): id is string => !!id)
 
 				if(fileList.length > 0) {
 					uniCloud.getTempFileURL({
 						fileList: fileList
-					}).then(res => {
-						res.fileList.forEach((item, index) => {
-							this.attachments[index].url = item.tempFileURL
-						})
+					}).then(({ fileList }: { fileList: { fileID: string; tempFileURL?: string }[] }) => {
+						const urls = new Map(fileList.map(item => [item.fileID, item.tempFileURL]))
+						for (const item of this.attachments) {
+							const url = item.fileID && urls.get(item.fileID)
+							if (url) item.url = url
+						}
 					}).catch(e => {
 						console.error('getTempFileURL error', e);
 					})
@@ -914,14 +945,14 @@
 			},
 
 			// 加载父任务信息
-			async loadParentTask(parentId) {
+			async loadParentTask(parentId: string) {
 				try {
-					const res = await uniCloud.database().collection('opendb-task')
+					const { result }: { result: { data: ParentTask[] } } = await uniCloud.database().collection('opendb-task')
 						.doc(parentId)
 						.field('_id,title')
 						.get()
-					if (res.result.data && res.result.data.length > 0) {
-						this.parentTask = res.result.data[0]
+					if (result.data && result.data.length > 0) {
+						this.parentTask = result.data[0]
 					}
 				} catch (e) {
 					console.error('加载父任务失败:', e)
@@ -936,14 +967,14 @@
 				})
 			},
 
-			ensureSavedSubTask(id) {
+			ensureSavedSubTask(id: string) {
 				if (id && !id.startsWith('temp_')) return true
 				uni.showToast({ title: '任务正在保存中，请稍后', icon: 'none' })
 				return false
 			},
 
 			// 跳转到子任务详情（支持多级子任务）
-			goToSubTask(item) {
+			goToSubTask(item: Pick<TaskRow, '_id'>) {
 				if (!item || !item._id) return
 				if (!this.ensureSavedSubTask(item._id)) return
 				uni.navigateTo({
@@ -954,12 +985,12 @@
 			async loadSubTask() {
 				const task = uniCloud.database().collection('opendb-task').where({
 					parent_id: this.taskId
-				}).orderBy('create_date').getTemp()
+				}).orderBy('create_date', 'asc').getTemp()
 
 				const users = uniCloud.database().collection('uni-id-users').field("_id,nickname").getTemp()
 
-				const res = await uniCloud.database().collection(task, users).get()
-				this.subTasks = res.result.data
+				const { result }: { result: { data: TaskRow[] } } = await uniCloud.database().collection(task, users).get()
+				this.subTasks = result.data
 			},
 
 			async getMembersList() {
@@ -974,12 +1005,12 @@
 			loadComments() {
 				const comment = uniCloud.database().collection('task-comments').where({
 					task_id: this.taskId
-				}).orderBy('create_date').getTemp()
+				}).orderBy('create_date', 'asc').getTemp()
 
 				const users = uniCloud.database().collection('uni-id-users').field("_id,nickname").getTemp()
 
-				uniCloud.database().collection(comment, users).get().then(res => {
-					this.commentList = res.result.data
+				uniCloud.database().collection(comment, users).get().then(({ result }: { result: { data: TaskComment[] } }) => {
+					this.commentList = result.data
 				})
 			},
 
@@ -995,7 +1026,7 @@
 				// 1. task_id == 当前任务ID（主任务自己的动态）
 				// 2. task_id in 子任务ID列表（旧日志，没有 parent_task_id 字段）
 				// 3. parent_task_id == 当前任务ID（新日志，子任务被删除后仍能查到）
-				const orConditions = [
+				const orConditions: { task_id?: string | UniCloudNamespace.LogicCommand; parent_task_id?: string }[] = [
 					{ task_id: this.taskId },
 					{ parent_task_id: this.taskId }
 				]
@@ -1007,20 +1038,20 @@
 
 				const logs = db.collection('opendb-task-logs').where(
 					dbCmd.or(orConditions)
-				).orderBy('create_time desc').getTemp()
+				).orderBy('create_time', 'desc').getTemp()
 
 				const users = db.collection('uni-id-users').field("_id,nickname").getTemp()
 
-				db.collection(logs, users).get().then(res => {
-					this.taskLogs = res.result.data
+				db.collection(logs, users).get().then(({ result }: { result: { data: TaskLog[] } }) => {
+					this.taskLogs = result.data
 				}).catch(e => {
 					console.error('loadTaskLogs error', e)
 				})
 			},
 
 			// 获取动作图标
-			getActionIcon(actionType) {
-				const iconMap = {
+			getActionIcon(actionType: string) {
+				const iconMap: Partial<Record<string, string>> = {
 					create: 'plusempty',
 					update: 'compose',
 					delete: 'trash',
@@ -1032,11 +1063,10 @@
 			},
 
 			// 格式化日志时间
-			formatLogTime(timestamp) {
+			formatLogTime(timestamp: DateValue) {
 				if (!timestamp) return ''
 				const date = new Date(timestamp)
-				const now = new Date()
-				const diff = now - date
+				const diff = Date.now() - date.getTime()
 
 				// 1分钟内
 				if (diff < 60 * 1000) {
@@ -1063,7 +1093,7 @@
 			},
 
 			// 获取负责人信息
-			getAssigneeInfo(assigneeId) {
+			getAssigneeInfo(assigneeId: string) {
 				return this.members.find(m => m.value === assigneeId)
 			},
 
@@ -1082,7 +1112,7 @@
 			},
 
 			// 选择主任务负责人（下拉列表方式，乐观更新）
-			selectMainAssignee(memberId) {
+			selectMainAssignee(memberId: string | null) {
 				// 保存旧值用于回滚
 				const oldAssignee = this.assignee
 
@@ -1128,7 +1158,7 @@
 				this.showPriorityDropdown = false
 			},
 
-			selectPriority(priorityValue) {
+			selectPriority(priorityValue: number) {
 				// 如果相同则不更新
 				if (this.priority === priorityValue) {
 					this.closePriorityDropdown()
@@ -1172,7 +1202,7 @@
 				this.showGroupDropdown = false
 			},
 
-			selectGroupInline(groupIdValue) {
+			selectGroupInline(groupIdValue: string | null) {
 				// 如果相同则不更新
 				if (this.groupId === groupIdValue) {
 					this.closeGroupDropdown()
@@ -1202,7 +1232,7 @@
 			},
 
 			// 切换子任务负责人下拉列表
-			toggleSubTaskAssigneeDropdown(taskId) {
+			toggleSubTaskAssigneeDropdown(taskId: string) {
 				if (this.openSubTaskAssigneeId === taskId) {
 					this.closeSubTaskAssigneeDropdown()
 				} else {
@@ -1218,7 +1248,7 @@
 			},
 
 			// 选择子任务负责人（乐观更新）
-			selectSubTaskAssignee(taskId, memberId) {
+			selectSubTaskAssignee(taskId: string, memberId: string | null) {
 				this.closeSubTaskAssigneeDropdown()
 				const task = this.subTasks.find(t => t._id === taskId)
 				if (!task || getAssigneeId(task.assignee) === memberId) return
@@ -1236,12 +1266,12 @@
 				})
 			},
 
-			downloadFile(url) {
-				window.open(url)
+			downloadFile(url: TaskAttachment['url']) {
+				if (url) window.open(url)
 			},
 
 			// 获取文件类型
-			getFileType(item) {
+			getFileType(item: TaskAttachment) {
 				const ext = getAttachmentExtension(item)
 
 				// PDF
@@ -1273,15 +1303,16 @@
 			},
 
 			// 预览图片
-			previewImage(url, index) {
-				const imageUrls = this.imageAttachments.map(item => item.url)
+			previewImage(url: TaskAttachment['url']) {
+				if (!url) return
+				const imageUrls = this.imageAttachments.map(item => item.url).filter((src): src is string => !!src)
 				uni.previewImage({
-					current: index,
+					current: url,
 					urls: imageUrls
 				})
 			},
 
-			delFile(item, index) {
+			delFile(item: TaskAttachment, index: number) {
 				taskObj.deleteAttachment(this.taskId, index, item).then(e => {
 					this.attachments.splice(index, 1)
 				}).catch(e => {
@@ -1289,7 +1320,7 @@
 				})
 			},
 
-			uploadSuccess(e) {
+			uploadSuccess(e: { tempFiles: TaskAttachment[] }) {
 				e.tempFiles.forEach(file => {
 					const {extname, name, path, size, fileID} = file;
 					this.attachments.push({
@@ -1323,20 +1354,20 @@
 					url: '/pages/opendb-task/edit?id=' + this.taskId,
 					events: {
 						refreshData: () => {
-							this.$refs.udb.loadData({ clear: true })
+							this.refreshTaskDetail()
 							this.getOpenerEventChannel().emit('refreshTaskList')
 						}
 					}
 				})
 			},
 
-			bindPriorityChange: function(e) {
+			bindPriorityChange(e: ValueEvent<number>) {
 				uniCloud.database().collection('opendb-task').doc(this.taskId).update({
 					'priority': e.detail.value
 				}).then(() => {
 					uni.showToast({ title: '优先级已更新', icon: 'success' })
 					// 刷新数据
-					this.$refs.udb.loadData({ clear: true })
+					this.refreshTaskDetail()
 				}).catch((e) => {
 					uni.showModal({
 						title: '设置优先级失败',
@@ -1364,7 +1395,7 @@
 			// 执行删除主任务（通过云对象，包含权限检查）
 			async doDeleteTask() {
 				try {
-					const taskObj = uniCloud.importObject('task-co', { customUI: true })
+					const taskObj: TaskObject = uniCloud.importObject('task-co', { customUI: true })
 					const result = await taskObj.deleteTask({
 						taskId: this.taskId,
 						project_id: this.projectId
@@ -1389,10 +1420,9 @@
 				}
 			},
 
-			async checkboxChange(e) {
+			async checkboxChange(e: ValueEvent<string[]>) {
 				const newStatus = e.detail.value.length > 0 ? 2 : 0
 				try {
-					const taskObj = uniCloud.importObject('task-co')
 					const res = await taskObj.changeState(this.taskId, newStatus)
 					if (res.errCode && res.errCode !== 0) {
 						throw new Error(res.errMsg || '操作失败')
@@ -1402,7 +1432,7 @@
 						icon: 'success'
 					})
 					// 刷新任务数据
-					this.$refs.udb && this.$refs.udb.loadData({ clear: true })
+					this.refreshTaskDetail()
 				} catch (err) {
 					console.error('更新任务状态失败:', err)
 					uni.showToast({
@@ -1412,7 +1442,7 @@
 				}
 			},
 
-			validateComment(content) {
+			validateComment(content: string) {
 				if (!content.trim()) {
 					uni.showToast({ title: '请输入评论内容', icon: 'none' })
 					return false
@@ -1427,11 +1457,11 @@
 
 			async addComment() {
 				if (!this.validateComment(this.comment)) return
-				uni.showLoading({})
+				uni.showLoading({ title: '' })
 
 				try {
 					// 构建评论数据
-					const commentData = {
+					const commentData: CommentInput = {
 						task_id: this.taskId,
 						content: this.comment
 					}
@@ -1441,7 +1471,6 @@
 						commentData.mentioned_users = this.mentionedUsers.map(u => u.value)
 					}
 
-					const taskObj = uniCloud.importObject('task-co')
 					const result = await taskObj.addComment(commentData)
 
 					if (result.errCode && result.errCode !== 0) {
@@ -1502,7 +1531,7 @@
 					parent_id: this.taskId,
 					title: subTaskTitle,
 					project_id: this.projectId
-				}).then(e => {
+				}).then((e: AddedTaskId & { result?: AddedTaskId }) => {
 					// 更新临时 ID 为真实 ID
 					const realId = e.result?.id || e.result?._id || e.id || e._id
 					const index = this.subTasks.findIndex(t => t._id === tempId)
@@ -1538,7 +1567,7 @@
 				})
 			},
 
-			delSubTask(id) {
+			delSubTask(id: string) {
 				if (!this.ensureSavedSubTask(id)) return
 				uni.showModal({
 					title: '删除确认',
@@ -1553,9 +1582,9 @@
 			},
 
 			// 执行删除子任务（分离 async 逻辑确保错误正确捕获）
-			async doDelSubTask(id) {
+			async doDelSubTask(id: string) {
 				try {
-					const taskObj = uniCloud.importObject('task-co', { customUI: true })
+					const taskObj: TaskObject = uniCloud.importObject('task-co', { customUI: true })
 					const result = await taskObj.deleteTask({ taskId: id })
 					if (result.errCode && result.errCode !== 0) {
 						uni.showToast({
@@ -1576,7 +1605,7 @@
 			},
 
 			// 开始内联编辑子任务
-			startInlineEdit(id, title) {
+			startInlineEdit(id: string, title: string) {
 				if (!this.ensureSavedSubTask(id)) return
 				this.editingSubTaskId = id
 				this.editTaskId = id
@@ -1625,11 +1654,11 @@
 				}, 100)
 			},
 
-			openTaskEditPopup(id, content) {
+			openTaskEditPopup(id: string, content: string) {
 				if (!this.ensureSavedSubTask(id)) return
 				this.editTaskId = id
 				this.editTaskContent = content
-				this.$refs['popup-task-edit'].open()
+				this.getPopup('popup-task-edit').open()
 			},
 
 			editSubTask() {
@@ -1637,7 +1666,7 @@
 					title: this.editTaskContent
 				}).then(e => {
 					this.loadSubTask();
-					this.$refs['popup-task-edit'].close()
+					this.getPopup('popup-task-edit').close()
 					this.editTaskContent = ''
 					uni.showToast({ title: '修改成功', icon: 'success' })
 				}).catch(e => {
@@ -1650,7 +1679,7 @@
 			},
 
 			cancelEditTask() {
-				this.$refs['popup-task-edit'].close()
+				this.getPopup('popup-task-edit').close()
 				this.resetTaskPopup()
 			},
 
@@ -1669,7 +1698,7 @@
 				uniCloud.database().collection('opendb-task').doc(this.currentTaskId).update({
 					'assignee': this.currentTaskAssignee
 				}).then(async (e) => {
-					this.$refs['popup-assignee-set'].close()
+					this.getPopup('popup-assignee-set').close()
 					// 先刷新子任务列表，完成后刷新动态列表
 					await this.loadSubTask()
 					// 数据库触发器会自动记录日志，这里只需刷新动态列表
@@ -1679,15 +1708,15 @@
 				})
 			},
 
-			openAssignePopup(taskId, userId) {
+			openAssignePopup(taskId: string, userId: string) {
 				if (!this.ensureSavedSubTask(taskId)) return
 				this.currentTaskId = taskId
 				this.currentTaskAssignee = userId
-				this.$refs['popup-assignee-set'].open()
+				this.getPopup('popup-assignee-set').open()
 			},
 
 			cancelAssign() {
-				this.$refs['popup-assignee-set'].close();
+				this.getPopup('popup-assignee-set').close();
 				this.resetAssigneePopup();
 			},
 
@@ -1696,13 +1725,12 @@
 				this.currentTaskAssignee = ''
 			},
 
-			async finish(task) {
+			async finish(task: TaskRow) {
 				if (!this.ensureSavedSubTask(task._id)) return
 
 				const newStatus = task.status > 0 ? 0 : 2
 				const taskTitle = task.title
 				try {
-					const taskObj = uniCloud.importObject('task-co')
 					const res = await taskObj.changeState(task._id, newStatus)
 					if (res.errCode && res.errCode !== 0) {
 						throw new Error(res.errMsg || '操作失败')
@@ -1720,7 +1748,7 @@
 				}
 			},
 
-			setDeadLine(val) {
+			setDeadLine(val: string) {
 				this.pickerOpen = false
 				if (val !== this.oldDeadline) {
 					const newDeadline = new Date(val).getTime()
@@ -1746,7 +1774,7 @@
 				})
 			},
 
-			setSubTaskDeadline(taskId, value) {
+			setSubTaskDeadline(taskId: string, value: string) {
 				if (!this.ensureSavedSubTask(taskId)) return
 				uniCloud.database().collection('opendb-task').doc(taskId).update({
 					deadline: new Date(value).getTime()
@@ -1761,10 +1789,10 @@
 				})
 			},
 
-			openCommentPopup(id, content) {
+			openCommentPopup(id: string, content: string) {
 				this.editCommentId = id
 				this.editCommentContent = content
-				this.$refs['popup-comment-edit'].open()
+				this.getPopup('popup-comment-edit').open()
 			},
 
 			editComment() {
@@ -1775,7 +1803,7 @@
 				}).then(e => {
 					uni.showToast({ title: '评论修改成功', icon: 'success' })
 					this.loadComments()
-					this.$refs['popup-comment-edit'].close()
+					this.getPopup('popup-comment-edit').close()
 					this.resetCommentPopup()
 				}).catch(err => {
 					console.error('评论修改失败:', err)
@@ -1784,7 +1812,7 @@
 			},
 
 			cancelEditComment() {
-				this.$refs['popup-comment-edit'].close()
+				this.getPopup('popup-comment-edit').close()
 				this.resetCommentPopup()
 			},
 
@@ -1793,7 +1821,7 @@
 				this.editCommentContent = ''
 			},
 
-			delComment(id) {
+			delComment(id: string) {
 				uni.showModal({
 					title: '删除确认',
 					content: '确认删除此评论吗？',
@@ -1801,7 +1829,6 @@
 					success: async (res) => {
 						if (res.confirm) {
 							try {
-								const taskObj = uniCloud.importObject('task-co')
 								const result = await taskObj.deleteComment({ comment_id: id })
 								if (result.errCode && result.errCode !== 0) {
 									throw new Error(result.errMsg || '删除失败')
@@ -1819,13 +1846,14 @@
 			},
 
 			// 判断是否是评论作者
-			isCommentAuthor(commentUserId) {
-				return this.currentUserId && commentUserId === this.currentUserId
+			isCommentAuthor(commentUserId: string | undefined) {
+				return !!this.currentUserId && commentUserId === this.currentUserId
 			},
 
 			// 处理评论输入（监听@符号）
-			handleCommentInput(e) {
-				const value = e.detail.value
+			handleCommentInput(e: Event | ValueEvent<string>) {
+				const value = 'detail' in e ? e.detail?.value : undefined
+				if (typeof value !== 'string') return
 				this.comment = value
 
 				// 查找最后一个@符号的位置
@@ -1849,7 +1877,7 @@
 			},
 
 			// 选择@提及的成员
-			selectMention(member) {
+			selectMention(member: MemberOption) {
 				// 在@位置插入用户名
 				const before = this.comment.substring(0, this.mentionPosition)
 				const after = this.comment.substring(this.mentionPosition + 1 + this.mentionKeyword.length)
@@ -1872,12 +1900,12 @@
 			},
 
 			// 解析评论内容，返回带有@高亮的片段数组
-			parseCommentContent(content) {
+			parseCommentContent(content: string): CommentPart[] {
 				if (!content) return [{ type: 'text', content: '' }]
 
 				// 匹配@用户名（@后跟非空格字符直到空格或结尾）
 				const mentionRegex = /@([^\s]+)/g
-				const parts = []
+				const parts: CommentPart[] = []
 				let lastIndex = 0
 				let match
 
@@ -1915,12 +1943,12 @@
 				try {
 					const db = uniCloud.database()
 					const dbCmd = db.command
-					const { result } = await db.collection('task-group')
+					const { result }: { result: { data: TaskGroup[] } } = await db.collection('task-group')
 						.where({
 							project_id: this.projectId,
 							archived: dbCmd.neq(true)
 						})
-						.orderBy('order asc')
+						.orderBy('order', 'asc')
 						.get()
 					this.groups = result.data
 				} catch (e) {
@@ -1930,22 +1958,22 @@
 
 			// 打开分组选择弹窗
 			openGroupPopup() {
-				this.$refs['popup-group-select'].open()
+				this.getPopup('popup-group-select').open()
 			},
 
 			// 关闭分组选择弹窗
 			closeGroupPopup() {
-				this.$refs['popup-group-select'].close()
+				this.getPopup('popup-group-select').close()
 			},
 
 			// 选择分组
-			async selectGroup(groupId) {
+			async selectGroup(groupId: string) {
 				try {
 					await uniCloud.database().collection('opendb-task').doc(this.taskId).update({
 						group_id: groupId
 					})
 					this.groupId = groupId
-					this.$refs['popup-group-select'].close()
+					this.getPopup('popup-group-select').close()
 					uni.showToast({ title: '分组已更新', icon: 'success' })
 					// 数据库触发器会自动记录日志，这里只需刷新动态列表
 					this.loadTaskLogs()
@@ -1956,7 +1984,7 @@
 			},
 
 			// 添加任务动态日志
-			async addTaskLog(actionType, actionDetail, taskId = null) {
+			async addTaskLog(actionType: string, actionDetail: string, taskId: string | null = null) {
 				try {
 					const currentUser = uniCloud.getCurrentUserInfo()
 					if (!currentUser || !currentUser.uid) {
@@ -1980,7 +2008,7 @@
 				}
 			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss" scoped>

@@ -55,7 +55,7 @@
 				<!-- 用户头像和信息 -->
 				<view class="member-main">
 					<view class="member-avatar">
-						<text class="avatar-text">{{ getAvatarText(item.nickname) }}</text>
+						<text class="avatar-text">{{ getAvatarText(item.nickname ?? '') }}</text>
 					</view>
 					<view class="member-info">
 						<view class="member-name-row">
@@ -90,23 +90,26 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
-	import { getAvatarText } from '@/utils/task.js'
+	import { getAvatarText } from '@/utils/task'
+	import type { ProjectApi, ProjectMemberRow } from '@/common/project-api'
+	import type { ValueEvent } from '@/common/task-types'
 
-	export default {
+	export default defineComponent({
 		components: {
 			CustomNavBar
 		},
 		data() {
 			return {
-				users: [],
-				changingMembers: {},
+				users: [] as ProjectMemberRow[],
+				changingMembers: {} as Partial<Record<string, boolean>>,
 				project_id: '',
 				projectName: '',
 				searchKeyword: '',
 				inviteCode: '',
-				inviteCodeExpires: null
+				inviteCodeExpires: null as number | null
 			}
 		},
 		computed: {
@@ -134,7 +137,7 @@
 			}
 		},
 		onLoad(e) {
-			this.project_id = e.id
+			this.project_id = e.id ?? ''
 			this.projectName = e.name ? decodeURIComponent(e.name) : '项目'
 		},
 		onReady() {
@@ -144,7 +147,7 @@
 			// 加载数据
 			async loadData() {
 				try {
-					const projectCo = uniCloud.importObject('project-co')
+					const projectCo: ProjectApi = uniCloud.importObject('project-co')
 					const result = await projectCo.getAllUsersWithMemberStatus(this.project_id)
 					if (result.errCode) {
 						throw new Error(result.errMsg || '加载失败')
@@ -160,7 +163,8 @@
 			},
 
 			// 开关切换
-			async switchChange(e, uid) {
+			async switchChange(e: Event | ValueEvent<boolean>, uid: string) {
+				if (!('detail' in e)) return
 				const isChecked = e.detail.value
 				const user = this.users.find(u => u._id === uid)
 				if (!user || user.role_in_project === '管理员' || this.changingMembers[uid]) return
@@ -170,11 +174,11 @@
 				user.join_project = isChecked
 				user.role_in_project = isChecked ? '成员' : null
 				try {
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = isChecked
 						? await projectCo.addMember(this.project_id, uid)
 						: await projectCo.removeMember(this.project_id, uid)
-					if (result.errCode) throw new Error(result.errMsg || '操作失败')
+					if (result.errCode !== 0) throw new Error(result.errMsg || '操作失败')
 					uni.showToast({
 						title: isChecked ? '已添加成员' : '已移除成员',
 						icon: 'success',
@@ -197,7 +201,7 @@
 			getAvatarText,
 
 			// 获取角色徽章样式类
-			getRoleBadgeClass(role) {
+			getRoleBadgeClass(role: NonNullable<ProjectMemberRow['role_in_project']>) {
 				return role === '管理员' ? 'role-badge-admin' : 'role-badge-member'
 			},
 
@@ -218,9 +222,9 @@
 			// 预留：后续若开放自助加入项目，可继续复用现有邀请码读取逻辑。
 			async loadInviteCode() {
 				try {
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = await projectCo.getInviteCode(this.project_id)
-					if (result.errCode) throw new Error(result.errMsg || '加载邀请码失败')
+					if (result.errCode !== 0) throw new Error(result.errMsg || '加载邀请码失败')
 					this.inviteCode = result.data.code
 					this.inviteCodeExpires = result.data.expiresAt
 				} catch (err) {
@@ -233,9 +237,9 @@
 			// 预留：后续若开放自助加入项目，可继续复用现有邀请码生成逻辑。
 			async generateInviteCode() {
 				try {
-					const projectCo = uniCloud.importObject('project-co', { customUI: true })
+					const projectCo: ProjectApi = uniCloud.importObject('project-co', { customUI: true })
 					const result = await projectCo.regenerateInviteCode(this.project_id)
-					if (result.errCode) throw new Error(result.errMsg || '生成失败')
+					if (result.errCode !== 0) throw new Error(result.errMsg || '生成失败')
 					this.inviteCode = result.data.code
 					this.inviteCodeExpires = result.data.expiresAt
 					uni.showToast({ title: '邀请码生成成功', icon: 'success' })
@@ -270,7 +274,7 @@
 				})
 			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

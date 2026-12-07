@@ -1,6 +1,7 @@
-import { normalizeSkin, skins } from './theme.js'
+import type { ComponentPublicInstance } from 'vue'
+import { normalizeSkin, skins } from './theme'
 
-const style = { applied: skins.default.primary }
+const style = { applied: skins.default.primary as string | null }
 
 // pages.json: tabBar.list
 const tabs = [
@@ -8,7 +9,7 @@ const tabs = [
 	['pages/opendb-projects/list', 'grid'],
 	['pages/task-logs/task-logs', 'notify'],
 	['pages/ucenter/ucenter', 'settings']
-].map(([route, icon]) => ({ route, icon, applied: 'default' }))
+].map(([route, icon]) => ({ route, icon, applied: 'default' as string | null }))
 
 let latestRequest = 0
 let queue = Promise.resolve()
@@ -23,17 +24,21 @@ function isTabPage() {
 	}
 }
 
-async function setIfChanged(target, value, write) {
+async function setIfChanged(
+	target: { applied: string | null },
+	value: string,
+	write: (callbacks: { success: () => void; fail: (error: unknown) => void }) => void
+) {
 	if (target.applied === value) return
 	try {
-		await new Promise((success, fail) => write({ success, fail }))
+		await new Promise<void>((success, fail) => write({ success, fail }))
 		target.applied = value
 	} catch {
 		target.applied = null
 	}
 }
 
-export function applyTabBarTheme(name) {
+export function applyTabBarTheme(name: unknown) {
 	// #ifdef H5 || MP-WEIXIN || APP-PLUS || APP-HARMONY
 	const request = ++latestRequest
 	queue = queue.then(async () => {
@@ -41,7 +46,7 @@ export function applyTabBarTheme(name) {
 
 		const theme = normalizeSkin(name)
 		const selectedColor = skins[theme].primary
-		const writes = []
+		const writes: Promise<void>[] = []
 		if (typeof uni.setTabBarStyle === 'function') {
 			writes.push(setIfChanged(style, selectedColor, callbacks =>
 				uni.setTabBarStyle({ selectedColor, ...callbacks })
@@ -62,7 +67,7 @@ export function applyTabBarTheme(name) {
 	return queue
 }
 
-function syncTabBar() {
+function syncTabBar(this: ComponentPublicInstance) {
 	this.$nextTick(() => applyTabBarTheme(this.$store.state.app.theme))
 }
 

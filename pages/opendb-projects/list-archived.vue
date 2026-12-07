@@ -17,7 +17,7 @@
 			</view>
 		</view>
 
-		<unicloud-db ref="udb" v-slot:default="{data, loading, error}" collection="opendb-projects"
+		<unicloud-db ref="udb" v-slot:default="{data, loading, error}: ProjectListSlot" collection="opendb-projects"
 			where="(managers==$cloudEnv_uid || members==$cloudEnv_uid) && archived == true"
 			field="_id,name,cover,description,archived_date,managers" :getone="false">
 			<view v-if="error" class="error-message">{{error.message}}</view>
@@ -50,10 +50,13 @@
 	</view>
 </template>
 
-<script>
-	import { formatDate } from '@/utils/date.js'
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import { formatDate } from '@/utils/date'
+	import type { ProjectListSlot } from '@/common/project-api'
+	import type { DatabaseListHandle } from '@/common/task-types'
 
-	export default {
+	export default defineComponent({
 		onLoad() {
 			uni.$on('refresh-projects', this.reloadProjects)
 			uni.setNavigationBarTitle({
@@ -68,16 +71,17 @@
 		},
 		methods: {
 			reloadProjects() {
-				this.$refs.udb?.loadData({ clear: true })
+				const udb = this.$refs.udb as DatabaseListHandle | undefined
+				udb?.loadData({ clear: true })
 			},
-			handleItemClick(id, name) {
+			handleItemClick(id: string, name: string) {
 				uni.navigateTo({
 					url: '/pages/opendb-task/list?id=' + id + "&name=" + name
 				})
 			},
 			formatDate
 		}
-	}
+	})
 </script>
 
 <style scoped>

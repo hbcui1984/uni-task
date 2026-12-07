@@ -9,11 +9,11 @@ class PerformanceUtils {
    * @param {boolean} immediate 是否立即执行
    * @returns {Function} 防抖后的函数
    */
-  debounce(func, wait = 300, immediate = false) {
-    let timeout
-    return function executedFunction(...args) {
+  debounce<Context, Args extends unknown[]>(func: (this: Context, ...args: Args) => void, wait = 300, immediate = false) {
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    return function executedFunction(this: Context, ...args: Args) {
       const later = () => {
-        timeout = null
+        timeout = undefined
         if (!immediate) func.apply(this, args)
       }
       const callNow = immediate && !timeout
@@ -29,9 +29,9 @@ class PerformanceUtils {
    * @param {number} limit 限制时间（毫秒）
    * @returns {Function} 节流后的函数
    */
-  throttle(func, limit = 300) {
-    let inThrottle
-    return function executedFunction(...args) {
+  throttle<Context, Args extends unknown[]>(func: (this: Context, ...args: Args) => void, limit = 300) {
+    let inThrottle = false
+    return function executedFunction(this: Context, ...args: Args) {
       if (!inThrottle) {
         func.apply(this, args)
         inThrottle = true
@@ -46,8 +46,8 @@ class PerformanceUtils {
    * @param {string} placeholder 占位图地址
    * @returns {Promise} 图片加载Promise
    */
-  lazyLoadImage(src, placeholder = '/static/placeholder.png') {
-    return new Promise((resolve, reject) => {
+  lazyLoadImage(src: string) {
+    return new Promise<string>((resolve, reject) => {
       const img = new Image()
       img.onload = () => resolve(src)
       img.onerror = () => reject(new Error('图片加载失败'))
@@ -60,7 +60,7 @@ class PerformanceUtils {
    * @param {Array<string>} urls 图片URL数组
    * @returns {Promise} 所有图片加载完成的Promise
    */
-  preloadImages(urls) {
+  preloadImages(urls: string[]) {
     const promises = urls.map(url => this.lazyLoadImage(url))
     return Promise.allSettled(promises)
   }
@@ -74,7 +74,7 @@ class PerformanceUtils {
    * @param {number} buffer 缓冲区大小
    * @returns {Object} 虚拟滚动信息
    */
-  calculateVirtualScroll(totalCount, itemHeight, containerHeight, scrollTop, buffer = 5) {
+  calculateVirtualScroll(totalCount: number, itemHeight: number, containerHeight: number, scrollTop: number, buffer = 5) {
     const visibleCount = Math.ceil(containerHeight / itemHeight)
     const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - buffer)
     const endIndex = Math.min(totalCount - 1, startIndex + visibleCount + buffer * 2)
@@ -116,7 +116,7 @@ class PerformanceUtils {
    * @param {Function} fn 要监控的函数
    * @returns {Promise} 函数执行结果
    */
-  async measurePerformance(name, fn) {
+  async measurePerformance<Result>(name: string, fn: () => Promise<Result> | Result) {
     const startTime = performance.now()
     const startMemory = this.getMemoryUsage()
     
@@ -151,7 +151,7 @@ class PerformanceUtils {
    * @param {number} pageSize 每页大小
    * @returns {Object} 分页结果
    */
-  paginate(data, page = 1, pageSize = 20) {
+  paginate<Row>(data: Row[], page = 1, pageSize = 20) {
     const startIndex = (page - 1) * pageSize
     const endIndex = startIndex + pageSize
     const total = data.length
@@ -173,17 +173,17 @@ class PerformanceUtils {
   /**
    * 数据缓存
    */
-  createCache(maxSize = 100) {
-    const cache = new Map()
+  createCache<Key, Value>(maxSize = 100) {
+    const cache = new Map<Key, { value: Value; expireAt: number }>()
     
     return {
-      get(key) {
+      get(key: Key) {
         return cache.get(key)
       },
-      set(key, value, ttl = 5 * 60 * 1000) { // 默认5分钟过期
+      set(key: Key, value: Value, ttl = 5 * 60 * 1000) { // 默认5分钟过期
         if (cache.size >= maxSize) {
           const firstKey = cache.keys().next().value
-          cache.delete(firstKey)
+          if (firstKey !== undefined) cache.delete(firstKey)
         }
         
         cache.set(key, {
@@ -191,7 +191,7 @@ class PerformanceUtils {
           expireAt: Date.now() + ttl
         })
       },
-      has(key) {
+      has(key: Key) {
         const item = cache.get(key)
         if (!item) return false
         
@@ -202,7 +202,7 @@ class PerformanceUtils {
         
         return true
       },
-      delete(key) {
+      delete(key: Key) {
         return cache.delete(key)
       },
       clear() {
@@ -218,7 +218,7 @@ class PerformanceUtils {
    * 请求队列管理
    */
   createRequestQueue(maxConcurrent = 3) {
-    const queue = []
+    const queue: (() => Promise<void>)[] = []
     let running = 0
     
     const processQueue = async () => {
@@ -226,14 +226,12 @@ class PerformanceUtils {
         return
       }
       
-      const { request, resolve, reject } = queue.shift()
+      const run = queue.shift()
+      if (!run) return
       running++
       
       try {
-        const result = await request()
-        resolve(result)
-      } catch (error) {
-        reject(error)
+        await run()
       } finally {
         running--
         processQueue()
@@ -241,9 +239,15 @@ class PerformanceUtils {
     }
     
     return {
-      add(request) {
-        return new Promise((resolve, reject) => {
-          queue.push({ request, resolve, reject })
+      add<Result>(request: () => Promise<Result> | Result) {
+        return new Promise<Result>((resolve, reject) => {
+          queue.push(async () => {
+            try {
+              resolve(await request())
+            } catch (error) {
+              reject(error)
+            }
+          })
           processQueue()
         })
       },
@@ -260,4 +264,4 @@ class PerformanceUtils {
 // 创建单例实例
 const performanceUtils = new PerformanceUtils()
 
-export default performanceUtils 
+export default performanceUtils

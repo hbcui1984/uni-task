@@ -49,20 +49,28 @@
   </view>
 </template>
 
-<script>
-import { formatDeadline, isOverdue, getPriorityText, getAvatarColor } from '@/utils/task.js'
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { DateValue, MemberOption, TaskRow, ValueEvent } from '@/common/task-types'
+import type { TaskAssignee } from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
+import { formatDeadline, isOverdue, getPriorityText, getAvatarColor } from '@/utils/task'
 
-export default {
+export type TaskItemRow = Pick<TaskRow, '_id' | 'title' | 'deadline' | 'priority'> & {
+  assignee?: TaskAssignee
+  subtaskCount?: TaskRow['subtaskCount'] | null
+}
+
+export default defineComponent({
   name: 'TaskItem',
   props: {
     // 任务数据对象
     task: {
-      type: Object,
+      type: Object as PropType<TaskItemRow>,
       required: true
     },
     // 项目成员列表（用于头像/名称回查）
     members: {
-      type: Array,
+      type: Array as PropType<MemberOption[]>,
       default: () => []
     },
     // 是否显示负责人头像（myTask 页面无需显示，因为都是当前用户的任务）
@@ -71,10 +79,13 @@ export default {
       default: true
     }
   },
-  emits: ['finish', 'save-deadline'],
+  emits: {
+    finish: (_taskId: string) => true,
+    'save-deadline': (_taskId: string, _date: string) => true
+  },
   computed: {
     // 解析负责人 ID（兼容联表数组格式和字符串格式）
-    assigneeId() {
+    assigneeId(): string | null {
       const a = this.task.assignee
       if (!a) return null
       if (Array.isArray(a) && a.length > 0) return a[0]._id
@@ -82,7 +93,7 @@ export default {
       return null
     },
     // 负责人显示名称
-    assigneeDisplayName() {
+    assigneeDisplayName(): string | null {
       const a = this.task.assignee
       if (Array.isArray(a) && a.length > 0) {
         const u = a[0]
@@ -95,7 +106,7 @@ export default {
       return null
     },
     // 负责人头像 URL
-    assigneeAvatar() {
+    assigneeAvatar(): string | null {
       const a = this.task.assignee
       if (Array.isArray(a) && a.length > 0 && a[0].avatar_file?.url) {
         return a[0].avatar_file.url
@@ -107,13 +118,13 @@ export default {
       return null
     },
     // 负责人姓名首字母（用于文字头像）
-    assigneeInitial() {
+    assigneeInitial(): string {
       const name = this.assigneeDisplayName
       if (!name) return '人'
       return String(name).trim().slice(0, 1).toUpperCase()
     },
     // picker 需要的 yyyy-MM-dd 格式
-    deadlineValue() {
+    deadlineValue(): string {
       if (!this.task.deadline) return ''
       try {
         return new Date(this.task.deadline).toISOString().split('T')[0]
@@ -121,31 +132,37 @@ export default {
         return ''
       }
     },
-    showAssigneeChip() {
+    showAssigneeChip(): boolean {
       return this.showAssignee && !!this.assigneeId && !!this.assigneeDisplayName
     },
-    showDeadlineChip() {
+    showDeadlineChip(): boolean {
       return !!this.task.deadline
     },
-    showPriorityChip() {
+    showPriorityChip(): boolean {
       return this.task.priority !== null && this.task.priority !== undefined
     },
-    showMetaRow() {
+    showMetaRow(): boolean {
       return this.showAssigneeChip || this.showDeadlineChip || this.showPriorityChip
     }
   },
   methods: {
-    formatDeadlineText(deadline) {
-      return formatDeadline(deadline) || '设置截止日期'
+    formatDeadlineText(deadline: DateValue): string {
+      return formatDeadline(deadline ?? '') || '设置截止日期'
     },
-    isOverdue,
-    getPriorityText,
-    getAvatarColor,
-    onDeadlineChange(e) {
+    isOverdue(deadline: DateValue): boolean {
+      return isOverdue(deadline ?? '')
+    },
+    getPriorityText(priority: TaskRow['priority']): string {
+      return getPriorityText(priority ?? 1)
+    },
+    getAvatarColor(name: string | null): string {
+      return getAvatarColor(name ?? '')
+    },
+    onDeadlineChange(e: ValueEvent<string>): void {
       this.$emit('save-deadline', this.task._id, e.detail.value)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

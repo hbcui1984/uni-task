@@ -16,7 +16,9 @@ module.exports = function build(project, output, extraPages = []) {
   const readProject = name => fs.readFileSync(path.join(project, name), 'utf8')
   const write = (name, value) => fs.writeFileSync(path.join(stage, name), value)
 
-  for (const name of ['App.vue', 'main.js', 'index.html', 'uni.scss', 'package.json', 'uni-starter.config.js',
+  const entry = fs.existsSync(path.join(project, 'main.ts')) ? 'main.ts' : 'main.js'
+  const starterConfig = fs.existsSync(path.join(project, 'uni-starter.config.ts')) ? 'uni-starter.config.ts' : 'uni-starter.config.js'
+  for (const name of ['App.vue', entry, 'index.html', 'uni.scss', 'package.json', starterConfig,
     'common', 'components', 'js_sdk', 'pages', 'static', 'store', 'utils', 'windows', 'uni_modules']) {
     fs.cpSync(path.join(project, name), path.join(stage, name), {
       recursive: true,

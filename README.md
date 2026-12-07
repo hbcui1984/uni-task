@@ -57,7 +57,7 @@
 
 | 类别 | 技术 |
 |------|------|
-| 前端框架 | uni-app (Vue 3) |
+| 前端框架 | uni-app（Vue 3、TypeScript） |
 | 状态管理 | Vuex |
 | UI 组件库 | uni-ui |
 | 后端服务 | uniCloud |
@@ -116,6 +116,8 @@ cd uni-task
 npm install
 ```
 
+前端类型检查使用 `npm run typecheck`。
+
 ### 云服务配置
 
 1. 使用 HBuilderX 打开项目
@@ -148,8 +150,8 @@ npm run dev:mp-weixin
 
 项目支持自定义主题色，修改以下文件即可：
 
-```javascript
-// common/theme.js
+```ts
+// common/theme.ts
 colors: {
     primary: '#42b983',  // 修改为你的主题色
 }

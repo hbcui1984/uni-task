@@ -264,27 +264,37 @@
   </view>
 </template>
 
-<script>
-import { formatDeadline, isOverdue, getPriorityText, getAssigneeId, getAvatarColor, PRIORITY_COLORS, PRIORITY_OPTIONS } from '@/utils/task.js'
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { Assignee, DateValue, MemberOption, TaskGroup, TaskRow } from '@/common/task-types'
+import { formatDeadline, isOverdue, getPriorityText, getAssigneeId, getAvatarColor, PRIORITY_COLORS, PRIORITY_OPTIONS } from '@/utils/task'
 import TaskAssigneeBadge from '@/components/TaskAssigneeBadge/TaskAssigneeBadge.vue'
-import { BREAKPOINTS } from '@/utils/responsive.js'
-import TaskItem from '@/components/TaskItem/TaskItem.vue'
+import { BREAKPOINTS } from '@/utils/responsive'
+import TaskItem, { type TaskItemRow } from '@/components/TaskItem/TaskItem.vue'
 
-export default {
+type ListTask = TaskItemRow & Pick<TaskRow, 'group_id'>
+type GroupWithTasks = TaskGroup & { tasks: ListTask[] }
+type DeadlineClickEvent = {
+  mp?: { currentTarget?: Element | null }
+  currentTarget?: unknown
+  detail?: number | { x?: number; y?: number; clientX?: number; clientY?: number } | null
+}
+
+export default defineComponent({
   name: 'TaskList',
   components: { TaskItem, TaskAssigneeBadge },
   props: {
     windowWidth: { type: Number, required: true },
     tasks: {
-      type: Array,
+      type: Array as PropType<ListTask[]>,
       default: () => []
     },
     groups: {
-      type: Array,
+      type: Array as PropType<TaskGroup[]>,
       default: () => []
     },
     members: {
-      type: Array,
+      type: Array as PropType<MemberOption[]>,
       default: () => []
     },
     hasFilter: {
@@ -292,24 +302,38 @@ export default {
       default: false
     }
   },
+  emits: {
+    'task-click': (_taskId: string) => true,
+    'finish-task': (_taskId: string) => true,
+    'set-assignee': (_change: { taskId: string; memberId: string | null }) => true,
+    'save-deadline': (_taskId: string, _deadline: DateValue) => true,
+    'open-deadline-picker': (_taskId: string, _deadline: DateValue) => true,
+    'edit-group': (_group: GroupWithTasks) => true,
+    'archive-group': (_group: GroupWithTasks) => true,
+    'delete-group': (_group: GroupWithTasks) => true,
+    'delete-task': (_taskId: string) => true,
+    'edit-task': (_taskId: string) => true,
+    'change-priority': (_change: { taskId: string; priority: number }) => true,
+    'add-task': (_groupId: string) => true
+  },
   data() {
     return {
-      openAssigneeTaskId: null,
-      currentAssigneeId: null,  // 当前选中任务的负责人ID
+      openAssigneeTaskId: null as string | null,
+      currentAssigneeId: null as string | null,  // 当前选中任务的负责人ID
       assigneeSearchKeyword: '',
-      collapsedGroups: {},
-      completingTaskId: null,  // 正在完成的任务ID，用于动画
+      collapsedGroups: {} as Record<string, boolean>,
+      completingTaskId: null as string | null,  // 正在完成的任务ID，用于动画
       // 优先级下拉
-      openPriorityTaskId: null,
+      openPriorityTaskId: null as string | null,
       currentPriority: 0,
       priorityOptions: PRIORITY_OPTIONS.map(option => ({
         ...option,
-        color: PRIORITY_COLORS[option.value].color
+        color: PRIORITY_COLORS[option.value as keyof typeof PRIORITY_COLORS].color
       }))
     }
   },
   computed: {
-    filteredMembers() {
+    filteredMembers(): MemberOption[] {
       if (!this.assigneeSearchKeyword) {
         return this.members
       }
@@ -319,10 +343,10 @@ export default {
         (member.realName && member.realName.toLowerCase().includes(keyword))
       )
     },
-    ungroupedTasks() {
+    ungroupedTasks(): ListTask[] {
       return this.tasks.filter(task => !this.getTaskGroupId(task))
     },
-    groupedTasks() {
+    groupedTasks(): GroupWithTasks[] {
       const mapped = this.groups.map(group => ({
         ...group,
         tasks: this.tasks.filter(task => this.getTaskGroupId(task) === group._id)
@@ -335,7 +359,7 @@ export default {
       }
       return mapped
     },
-    isPC() {
+    isPC(): boolean {
       // #ifdef H5
       return this.windowWidth >= BREAKPOINTS.MOBILE
       // #endif
@@ -348,13 +372,13 @@ export default {
     }
   },
   watch: {
-    isPC(value) {
+    isPC(value: boolean): void {
       if (!value) this.closeAllDropdowns()
     }
   },
   methods: {
     // 切换分组折叠状态
-    toggleGroupCollapse(groupId) {
+    toggleGroupCollapse(groupId: string): void {
       this.collapsedGroups = {
         ...this.collapsedGroups,
         [groupId]: !this.collapsedGroups[groupId]
@@ -362,7 +386,7 @@ export default {
     },
 
     // 获取任务的分组ID（兼容联表查询数组和字符串两种格式）
-    getTaskGroupId(task) {
+    getTaskGroupId(task: Pick<ListTask, 'group_id'>): string | null {
       if (!task.group_id) return null
       // 联表查询结果是数组
       if (Array.isArray(task.group_id) && task.group_id.length > 0) {
@@ -375,10 +399,10 @@ export default {
       return null
     },
 
-    handleTaskClick(taskId) {
+    handleTaskClick(taskId: string): void {
       this.$emit('task-click', taskId)
     },
-    finishTask(taskId) {
+    finishTask(taskId: string): void {
       // 设置正在完成的任务ID，触发动画
       this.completingTaskId = taskId
       // 延迟发送事件，让动画先播放
@@ -390,7 +414,7 @@ export default {
         }, 100)
       }, 400)
     },
-    toggleAssigneeDropdown(taskId, currentAssignee) {
+    toggleAssigneeDropdown(taskId: string, currentAssignee: Assignee): void {
       // 关闭其他下拉框
       this.closePriorityDropdown()
 
@@ -402,20 +426,20 @@ export default {
         this.assigneeSearchKeyword = ''
       }
     },
-    closeAssigneeDropdown() {
+    closeAssigneeDropdown(): void {
       this.openAssigneeTaskId = null
       this.currentAssigneeId = null
       this.assigneeSearchKeyword = ''
     },
-    onAssigneeSearch() {
+    onAssigneeSearch(): void {
       // 搜索时自动过滤，由 computed 属性处理
     },
-    selectAssignee(taskId, memberId) {
+    selectAssignee(taskId: string, memberId: string | null): void {
       this.$emit('set-assignee', { taskId, memberId })
       this.closeAssigneeDropdown()
     },
     getAvatarColor,
-    handleDeadlineClick(taskId, currentDeadline, event) {
+    handleDeadlineClick(taskId: string, currentDeadline: DateValue, event?: DeadlineClickEvent): void {
 
       // PC端：使用原生日期选择器
       if (this.isPC) {
@@ -437,18 +461,20 @@ export default {
 
         try {
           // 尝试从原生事件获取位置
-          if (event && event.mp && event.mp.currentTarget) {
+          const target = event?.currentTarget as Pick<Element, 'getBoundingClientRect'> | null | undefined
+          if (event?.mp?.currentTarget) {
             const rect = event.mp.currentTarget.getBoundingClientRect()
             left = rect.left + 'px'
             top = rect.bottom + 'px'
-          } else if (event && event.currentTarget && typeof event.currentTarget.getBoundingClientRect === 'function') {
-            const rect = event.currentTarget.getBoundingClientRect()
+          } else if (target && typeof target.getBoundingClientRect === 'function') {
+            const rect = target.getBoundingClientRect()
             left = rect.left + 'px'
             top = rect.bottom + 'px'
-          } else if (event && event.detail) {
+          } else if (event?.detail) {
             // 尝试从 detail 获取位置
-            left = (event.detail.x || event.detail.clientX || window.innerWidth / 2) + 'px'
-            top = (event.detail.y || event.detail.clientY || window.innerHeight / 2) + 'px'
+            const point = typeof event.detail === 'object' ? event.detail : undefined
+            left = (point?.x || point?.clientX || window.innerWidth / 2) + 'px'
+            top = (point?.y || point?.clientY || window.innerHeight / 2) + 'px'
           }
         } catch (e) {
           console.warn('无法获取点击位置，使用默认位置', e)
@@ -459,8 +485,8 @@ export default {
 
         input.value = currentDeadline ? new Date(currentDeadline).toISOString().split('T')[0] : ''
 
-        input.onchange = (e) => {
-          this.$emit('save-deadline', taskId, e.target.value)
+        input.onchange = () => {
+          this.$emit('save-deadline', taskId, input.value)
           if (input.parentNode) {
             document.body.removeChild(input)
           }
@@ -504,28 +530,32 @@ export default {
         this.$emit('open-deadline-picker', taskId, currentDeadline)
       }
     },
-    formatDeadline(deadline) {
-      return formatDeadline(deadline) || '设置截止日期'
+    formatDeadline(deadline: DateValue): string {
+      return formatDeadline(deadline ?? '') || '设置截止日期'
     },
-    isOverdue,
-    getPriorityText,
-    editGroup(group) {
+    isOverdue(deadline: DateValue): boolean {
+      return isOverdue(deadline ?? '')
+    },
+    getPriorityText(priority: TaskRow['priority']): string {
+      return getPriorityText(priority ?? 1)
+    },
+    editGroup(group: GroupWithTasks): void {
       this.$emit('edit-group', group)
     },
-    archiveGroup(group) {
+    archiveGroup(group: GroupWithTasks): void {
       this.$emit('archive-group', group)
     },
-    deleteGroup(group) {
+    deleteGroup(group: GroupWithTasks): void {
       this.$emit('delete-group', group)
     },
-    deleteTask(taskId) {
+    deleteTask(taskId: string): void {
       this.$emit('delete-task', taskId)
     },
-    editTask(taskId) {
+    editTask(taskId: string): void {
       this.$emit('edit-task', taskId)
     },
     // ========== 优先级下拉 ==========
-    togglePriorityDropdown(taskId, currentPriority) {
+    togglePriorityDropdown(taskId: string, currentPriority: number | undefined): void {
       // 关闭其他下拉框
       this.closeAssigneeDropdown()
 
@@ -536,32 +566,32 @@ export default {
         this.currentPriority = currentPriority || 0
       }
     },
-    closePriorityDropdown() {
+    closePriorityDropdown(): void {
       this.openPriorityTaskId = null
       this.currentPriority = 0
     },
-    selectPriority(taskId, priority) {
+    selectPriority(taskId: string, priority: number): void {
       // 先关闭下拉框，立即响应
       this.closePriorityDropdown()
       // 发送事件给父组件处理
       this.$emit('change-priority', { taskId, priority })
     },
-    closeAllDropdowns() {
+    closeAllDropdowns(): void {
       this.closeAssigneeDropdown()
       this.closePriorityDropdown()
     },
 
     // 移动端日期选择器变更
-    onMobileDeadlineChange(taskId, dateString) {
+    onMobileDeadlineChange(taskId: string, dateString: string): void {
       this.$emit('save-deadline', taskId, dateString)
     },
 
     // 添加任务（跳转到新增页面）
-    addTask(groupId) {
+    addTask(groupId: string): void {
       this.$emit('add-task', groupId)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

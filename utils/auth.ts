@@ -4,11 +4,16 @@
 
 const USER_INFO_KEY = 'uni-id-pages-userInfo'
 
+interface CurrentUser {
+	_id?: string
+	nickname?: string
+}
+
 /**
  * 获取当前用户信息
  * @returns {Object} 用户信息对象，包含 _id, nickname 等字段
  */
-export function getCurrentUser() {
+export function getCurrentUser(): CurrentUser {
 	return uni.getStorageSync(USER_INFO_KEY) || {}
 }
 
@@ -43,12 +48,12 @@ export function isLoggedIn() {
  * @param {Array} managers 项目管理员ID数组
  * @returns {boolean}
  */
-export function isProjectManager(managers) {
+export function isProjectManager(managers?: readonly string[] | null) {
 	if (!managers || !Array.isArray(managers)) {
 		return false
 	}
 	const userId = getCurrentUserId()
-	return userId && managers.includes(userId)
+	return !!userId && managers.includes(userId)
 }
 
 export default {

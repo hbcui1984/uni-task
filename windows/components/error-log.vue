@@ -19,7 +19,7 @@
                 </uni-td>
                 <uni-td>
                     <!-- #ifdef H5 -->
-                    <a v-for="engine in engines" :href="engine.url.replace('ERR_MSG',encodeURIComponent(log.err))"
+                    <a v-for="engine in engines" :href="engine.url.replace('ERR_MSG', encodeURIComponent(String(log.err)))"
                         target="_blank" class="err-search">{{engine.name}}</a>
                     <!-- #endif -->
                 </uni-td>
@@ -28,12 +28,19 @@
     </view>
 </template>
 
-<script>
-    import {
-        mapState
-    } from 'vuex'
+<script lang="ts">
+    import { defineComponent } from 'vue'
 
-    export default {
+    export interface ErrorLog {
+        info: string
+        err: unknown
+        route: string
+        time: string | number
+    }
+
+    type SearchEngine = { name: string; url: string }
+
+    export default defineComponent({
         data() {
             return {
                 engines: [{
@@ -46,14 +53,14 @@
             };
         },
         computed: {
-            ...mapState('error', ['logs'])
+            logs() { return this.$store.state.error.logs }
         },
         methods: {
-            search(engine, log) {
+            search(_engine: SearchEngine, _log: ErrorLog): void {
 
             }
         }
-    }
+    })
 </script>
 
 <style>

@@ -23,8 +23,10 @@
 	</view>
 </template>
 
-<script>
-	export default {
+<script lang="ts">
+	import { defineComponent } from 'vue'
+
+	export default defineComponent({
 		name: 'CustomNavBar',
 		props: {
 			// 标题
@@ -58,13 +60,14 @@
 				default: ''
 			}
 		},
+		emits: { back: () => true },
 		data() {
 			return {
 				statusBarHeight: 0,
 				capsuleRightPadding: 0
 			}
 		},
-		mounted() {
+		mounted(): void {
 			const systemInfo = uni.getSystemInfoSync()
 			this.statusBarHeight = systemInfo.statusBarHeight || 0
 			// #ifdef MP-WEIXIN
@@ -75,7 +78,7 @@
 			// #endif
 		},
 		methods: {
-			handleBack() {
+			handleBack(): void {
 				// 如果指定了自定义返回地址，直接跳转
 				if (this.backUrl) {
 					uni.redirectTo({
@@ -102,7 +105,7 @@
 				this.$emit('back')
 			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

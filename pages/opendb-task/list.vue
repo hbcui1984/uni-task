@@ -239,18 +239,42 @@
 	</view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
 	import CustomNavBar from '@/components/CustomNavBar/CustomNavBar.vue'
 	import TaskList from '@/components/TaskList/TaskList.vue'
 	import TaskQuickEdit from '@/components/TaskQuickEdit/TaskQuickEdit.vue'
-	import errorHandler from '@/utils/errorHandler.js'
-	import performanceUtils from '@/utils/performance.js'
-	import { BREAKPOINTS, getWindowWidth } from '@/utils/responsive.js'
-	import { getTaskMemberOptions, PRIORITY_MAP, PRIORITY_OPTIONS } from '@/utils/task.js'
+	import type { Assignee, DateValue, MemberOption, PopupHandle, ProjectRow, TaskGroup, TaskRow, TaskUser, ValueEvent } from '@/common/task-types'
+	import errorHandler from '@/utils/errorHandler'
+	import { BREAKPOINTS, getWindowWidth } from '@/utils/responsive'
+	import { getTaskMemberOptions, PRIORITY_OPTIONS } from '@/utils/task'
 
-	const projectObj = uniCloud.importObject('project-co')
+	type TaskListRecord = Pick<TaskRow, '_id' | 'title' | 'content' | 'deadline' | 'order' | 'priority'> & {
+		assignee?: Extract<Assignee, string | null>
+		group_id?: string | null
+	}
+	type ListedTask = Omit<TaskListRecord, 'assignee' | 'group_id'> & {
+		assignee: TaskUser[]
+		group_id: TaskGroup[]
+		subtaskCount?: TaskRow['subtaskCount'] | null
+	}
+	type SubtaskCountRecord = Pick<TaskRow, '_id' | 'status'> & { parent_id: string }
+	type GroupForm = Pick<TaskGroup, 'name'> & { order: string | number }
+	type ListPopup = 'popup-filter' | 'popup-assignee-set' | 'popup-add-group' | 'popup-edit-group'
+	type QuickEditUpdate = { taskId: string } & (
+		| { type: 'priority'; value: number }
+		| { type: 'deadline'; value: number | null }
+		| { type: 'assignee'; value: string | null }
+	)
+	type TaskActionResult = { errCode?: string | number; errMsg?: string }
+	interface TaskObject {
+		changeState(taskId: string, status: 2): Promise<TaskActionResult>
+		deleteTask(params: { taskId: string; taskName: string; project_id: string }): Promise<TaskActionResult>
+	}
 
-	export default {
+	const projectObj: { getMembersList(projectId: string): Promise<TaskUser[]> } = uniCloud.importObject('project-co')
+
+	export default defineComponent({
 		components: {
 			CustomNavBar,
 			TaskList,
@@ -261,10 +285,10 @@
 				windowWidth: getWindowWidth(),
 				project_name: '',
 				project_id: '',
-				taskList: [],
-				groupList: [],
+				taskList: [] as ListedTask[],
+				groupList: [] as TaskGroup[],
 				taskLoading: false,
-				taskError: null,
+				taskError: null as string | null,
 				needRefresh: false,
 				loadMore: {
 					contentdown: '',
@@ -274,19 +298,19 @@
 				currentTaskId: '',
 				currentTaskAssignee: '',
 				currentTaskDeadline: '',
-				members: [],
+				members: [] as MemberOption[],
 				newGroup: {
 					name: '',
 					order: 0
-				},
+				} as GroupForm,
 				editGroup: {
 					_id: '',
 					name: '',
 					order: 0
-				},
+				} as GroupForm & Pick<TaskGroup, '_id'>,
 				// 筛选相关
 				filterAssignee: '',
-				filterPriority: '',
+				filterPriority: '' as '' | number,
 				priorityOptions: [{ value: '', text: '全部' }, ...PRIORITY_OPTIONS]
 			}
 		},
@@ -308,8 +332,8 @@
 				return !!(this.filterAssignee || this.filterPriority !== '')
 			}
 		},
-		onLoad(event) {
-			this.project_id = event.id
+		onLoad(event: { id?: string; name?: string }) {
+			this.project_id = event.id || ''
 			this.project_name = event.name || ''
 
 			// 如果有项目名称则设置标题，否则从数据库加载
@@ -331,8 +355,8 @@
 				}
 			})
 		},
-		onResize({ size }) {
-			this.windowWidth = size.windowWidth
+		onResize({ size }: Pick<Page.ResizeOption, 'size'>) {
+			if (size) this.windowWidth = size.windowWidth
 		},
 		onShow() {
 			this.windowWidth = getWindowWidth()
@@ -352,6 +376,10 @@
 			})
 		},
 		methods: {
+			getPopup(name: ListPopup): PopupHandle {
+				return this.$refs[name] as PopupHandle
+			},
+
 			// 返回上一页
 			goBack() {
 				const pages = getCurrentPages()
@@ -363,7 +391,7 @@
 			},
 
 			// 获取任务的分组ID（兼容联表查询数组和字符串两种格式）
-			getTaskGroupId(task) {
+			getTaskGroupId(task: Pick<TaskRow, 'group_id'>) {
 				if (!task.group_id) return null
 				// 联表查询结果是数组
 				if (Array.isArray(task.group_id) && task.group_id.length > 0) {
@@ -385,11 +413,19 @@
 
 				try {
 					const db = uniCloud.database()
-					const dbCmd = db.command
+					const dbCmd = db.command as UniCloudNamespace.QueryCommand & {
+						exists(value: boolean): UniCloudNamespace.LogicCommand
+					}
 					const projectId = String(this.project_id)
 
 					// 构建查询条件
-					const whereCondition = {
+					const whereCondition: {
+						project_id: string
+						status: UniCloudNamespace.LogicCommand
+						parent_id: UniCloudNamespace.LogicCommand
+						assignee?: string
+						priority?: number
+					} = {
 						project_id: projectId,
 						status: dbCmd.neq(2),
 						// 排除子任务
@@ -407,65 +443,56 @@
 					}
 
 					// 查询任务列表
-					const { result } = await db.collection('opendb-task')
+					const { result }: { result: { data?: TaskListRecord[] } } = await db.collection('opendb-task')
 						.where(whereCondition)
 						.field('_id,title,content,assignee,group_id,deadline,order,priority')
 						.orderBy('order', 'asc')
 						.get()
 
-					let tasks = result.data || []
+					const rows = result.data || []
 
 					// 获取所有需要查询的 assignee ID
-					const assigneeIds = [...new Set(tasks.map(t => t.assignee).filter(Boolean))]
+					const assigneeIds = [...new Set(rows.map(t => t.assignee).filter((id): id is string => !!id))]
+					const userMap: Record<string, TaskUser | undefined> = {}
 
 					// 批量查询负责人信息
 					if (assigneeIds.length > 0) {
-						const { result: userResult } = await db.collection('uni-id-users')
+						const { result: userResult }: { result: { data: TaskUser[] } } = await db.collection('uni-id-users')
 							.where({ _id: dbCmd.in(assigneeIds) })
 							.field('_id,nickname')
 							.get()
 
-						const userMap = {}
 						userResult.data.forEach(u => {
 							userMap[u._id] = u
 						})
-
-						// 将 assignee 转换为数组格式（兼容原有模板）
-						tasks = tasks.map(task => ({
-							...task,
-							assignee: task.assignee && userMap[task.assignee]
-								? [{ _id: task.assignee, nickname: userMap[task.assignee].nickname }]
-								: []
-						}))
-					} else {
-						tasks = tasks.map(task => ({ ...task, assignee: [] }))
 					}
 
 					// 获取所有需要查询的 group_id
-					const groupIds = [...new Set(tasks.map(t => t.group_id).filter(Boolean))]
+					const groupIds = [...new Set(rows.map(t => t.group_id).filter((id): id is string => !!id))]
+					const groupMap: Record<string, TaskGroup | undefined> = {}
 
 					// 批量查询分组信息
 					if (groupIds.length > 0) {
-						const { result: groupResult } = await db.collection('task-group')
+						const { result: groupResult }: { result: { data: TaskGroup[] } } = await db.collection('task-group')
 							.where({ _id: dbCmd.in(groupIds) })
 							.field('_id,name,order')
 							.get()
 
-						const groupMap = {}
 						groupResult.data.forEach(g => {
 							groupMap[g._id] = g
 						})
-
-						// 将 group_id 转换为数组格式（兼容原有模板）
-						tasks = tasks.map(task => ({
-							...task,
-							group_id: task.group_id && groupMap[task.group_id]
-								? [groupMap[task.group_id]]
-								: []
-						}))
-					} else {
-						tasks = tasks.map(task => ({ ...task, group_id: [] }))
 					}
+
+					// 负责人和分组使用任务列表组件所需的联表数组格式
+					const tasks = rows.map((task): ListedTask => {
+						const user = task.assignee ? userMap[task.assignee] : undefined
+						const group = task.group_id ? groupMap[task.group_id] : undefined
+						return {
+							...task,
+							assignee: user ? [{ _id: user._id, nickname: user.nickname }] : [],
+							group_id: group ? [group] : []
+						}
+					})
 
 					// 按分组排序
 					tasks.sort((a, b) => {
@@ -491,7 +518,7 @@
 			},
 
 			// 数据加载处理
-			async dataLoadHandle(data, ended, pagination) {
+			async dataLoadHandle(data: ListedTask[]) {
 				this.taskList = data;
 				await this.loadGroups();
 				// 加载子任务统计
@@ -508,7 +535,7 @@
 					const taskIds = this.taskList.map(t => t._id);
 
 					// 查询所有子任务
-					const { result } = await db.collection('opendb-task')
+					const { result }: { result: { data: SubtaskCountRecord[] } } = await db.collection('opendb-task')
 						.where({
 							parent_id: dbCmd.in(taskIds)
 						})
@@ -516,14 +543,12 @@
 						.get();
 
 					// 按父任务ID分组统计
-					const subtaskMap = {};
+					const subtaskMap: Record<string, TaskRow['subtaskCount']> = {};
 					result.data.forEach(subtask => {
-						if (!subtaskMap[subtask.parent_id]) {
-							subtaskMap[subtask.parent_id] = { total: 0, completed: 0 };
-						}
-						subtaskMap[subtask.parent_id].total++;
+						const count = subtaskMap[subtask.parent_id] ??= { total: 0, completed: 0 };
+						count.total++;
 						if (subtask.status === 2) {
-							subtaskMap[subtask.parent_id].completed++;
+							count.completed++;
 						}
 					});
 
@@ -542,12 +567,12 @@
 				try {
 					const db = uniCloud.database();
 					const dbCmd = db.command;
-					const { result } = await db.collection('task-group')
+					const { result }: { result: { data: TaskGroup[] } } = await db.collection('task-group')
 						.where({
 							project_id: this.project_id,
 							archived: dbCmd.neq(true)
 						})
-						.orderBy('order asc')
+						.orderBy('order', 'asc')
 						.get();
 
 					this.groupList = result.data;
@@ -565,12 +590,12 @@
 
 			// 打开筛选弹出层
 			openFilterPopup() {
-				this.$refs['popup-filter'].open()
+				this.getPopup('popup-filter').open()
 			},
 
 			// 关闭筛选弹出层
 			closeFilterPopup() {
-				this.$refs['popup-filter'].close()
+				this.getPopup('popup-filter').close()
 			},
 
 			// 应用筛选
@@ -598,16 +623,16 @@
 			},
 
 			// 任务点击处理
-			handleTaskClick(taskId) {
+			handleTaskClick(taskId: string) {
 				uni.navigateTo({
 					url: `/pages/opendb-task/detail?id=${taskId}&pid=${this.project_id}`
 				})
 			},
 
 			// 完成任务
-			async finishTask(taskId) {
+			async finishTask(taskId: string) {
 				try {
-					const taskObj = uniCloud.importObject('task-co')
+					const taskObj: TaskObject = uniCloud.importObject('task-co')
 					const res = await taskObj.changeState(taskId, 2)
 
 					// 检查返回结果
@@ -632,7 +657,7 @@
 			},
 
 			// 删除任务
-			deleteTask(taskId) {
+			deleteTask(taskId: string) {
 				// 先找到任务信息
 				const task = this.taskList.find(t => t._id === taskId)
 				const taskName = task?.title || '未知任务'
@@ -651,9 +676,9 @@
 			},
 
 			// 执行删除任务（分离 async 逻辑确保错误正确捕获）
-			async doDeleteTask(taskId, taskName) {
+			async doDeleteTask(taskId: string, taskName: string) {
 				try {
-					const taskObj = uniCloud.importObject('task-co', { customUI: true })
+					const taskObj: TaskObject = uniCloud.importObject('task-co', { customUI: true })
 					const result = await taskObj.deleteTask({
 						taskId: taskId,
 						taskName: taskName,
@@ -692,14 +717,14 @@
 			},
 
 			// 编辑任务
-			editTask(taskId) {
+			editTask(taskId: string) {
 				uni.navigateTo({
 					url: `/pages/opendb-task/edit?id=${taskId}&project_id=${this.project_id}`
 				})
 			},
 
 			// 处理设置负责人（内联下拉选择）- 乐观更新
-			handleSetAssignee({ taskId, memberId }) {
+			handleSetAssignee({ taskId, memberId }: { taskId: string; memberId: string | null }) {
 				const taskIndex = this.taskList.findIndex(task => task._id === taskId)
 				if (taskIndex === -1) return
 
@@ -738,14 +763,14 @@
 			},
 
 			// 打开负责人设置弹窗（保留作为备用）
-			openAssigneePopup(taskId) {
+			openAssigneePopup(taskId: string) {
 				this.currentTaskId = taskId
 				this.currentTaskAssignee = ''
-				this.$refs['popup-assignee-set'].open()
+				this.getPopup('popup-assignee-set').open()
 			},
 
 			// 打开移动端日期选择器
-			openDeadlinePopup(taskId, currentDeadline) {
+			openDeadlinePopup(taskId: string, currentDeadline: DateValue) {
 				this.currentTaskId = taskId
 				const currentDate = currentDeadline ? new Date(currentDeadline).toISOString().split('T')[0] : ''
 				
@@ -755,11 +780,8 @@
 				// 直接触发隐藏的picker
 				this.$nextTick(() => {
 					// 模拟点击隐藏的picker
-					const pickerElement = this.$refs.datePicker
-					if (pickerElement) {
-						// 在移动端，直接触发picker的显示
-						pickerElement.$el && pickerElement.$el.click()
-					}
+					const pickerElement = this.$refs.datePicker as { $el?: { click(): void } } | undefined
+					pickerElement?.$el?.click()
 				})
 			},
 
@@ -788,7 +810,7 @@
 						}]
 					}
 
-					this.$refs['popup-assignee-set'].close()
+					this.getPopup('popup-assignee-set').close()
 					uni.showToast({
 						title: '设置成功',
 						icon: 'success'
@@ -800,23 +822,21 @@
 
 			// 取消设置负责人
 			cancelAssign() {
-				this.$refs['popup-assignee-set'].close()
+				this.getPopup('popup-assignee-set').close()
 			},
 
 			// 移动端日期变化处理
-			onMobileDeadlineChange(e) {
+			onMobileDeadlineChange(e: ValueEvent<string>) {
 				this.currentTaskDeadline = e.detail.value
 				// 直接保存选择的日期
 				this.saveDeadline(e.detail.value)
 			},
 
 			// 保存截止日期
-			async saveDeadline(value) {
+			async saveDeadline(value: DateValue) {
 				try {
 					const db = uniCloud.database()
 					const deadline = value ? new Date(value).getTime() : null
-					
-					const start = new Date().getTime();
 					
 					await db.collection('opendb-task').doc(this.currentTaskId).update({
 						deadline: deadline
@@ -841,13 +861,13 @@
 
 
 			// PC端日期设置处理
-			async setDeadline(taskId, value) {
+			async setDeadline(taskId: string, value: DateValue) {
 				this.currentTaskId = taskId
 				await this.saveDeadline(value)
 			},
 
 			// 添加任务
-			addTask(groupId = null) {
+			addTask(groupId: string | null = null) {
 				uni.navigateTo({
 					url: `/pages/opendb-task/add?project_id=${this.project_id}&group_id=${groupId || ''}`,
 					events: {
@@ -862,7 +882,7 @@
 			// 添加分组
 			addGroup() {
 				this.newGroup = { name: '', order: 0 }
-				this.$refs['popup-add-group'].open()
+				this.getPopup('popup-add-group').open()
 			},
 
 			// 确认添加分组
@@ -877,16 +897,16 @@
 
 				try {
 					const db = uniCloud.database()
-					const result = await db.collection('task-group').add({
+					await db.collection('task-group').add({
 						name: this.newGroup.name,
-						order: parseInt(this.newGroup.order) || 0,
+						order: parseInt(String(this.newGroup.order)) || 0,
 						project_id: this.project_id
 					})
 
 					// 重新加载分组数据
 					await this.loadGroups()
 					
-					this.$refs['popup-add-group'].close()
+					this.getPopup('popup-add-group').close()
 					uni.showToast({
 						title: '分组创建成功',
 						icon: 'success'
@@ -898,17 +918,17 @@
 
 			// 取消添加分组
 			cancelAddGroup() {
-				this.$refs['popup-add-group'].close()
+				this.getPopup('popup-add-group').close()
 			},
 
 			// 打开编辑分组弹窗
-			openEditGroupPopup(group) {
+			openEditGroupPopup(group: TaskGroup) {
 				this.editGroup = {
 					_id: group._id,
 					name: group.name,
 					order: group.order || 0
 				}
-				this.$refs['popup-edit-group'].open()
+				this.getPopup('popup-edit-group').open()
 			},
 
 			// 确认编辑分组
@@ -925,11 +945,11 @@
 					const db = uniCloud.database()
 					await db.collection('task-group').doc(this.editGroup._id).update({
 						name: this.editGroup.name,
-						order: parseInt(this.editGroup.order) || 0
+						order: parseInt(String(this.editGroup.order)) || 0
 					})
 
 					await this.loadGroups()
-					this.$refs['popup-edit-group'].close()
+					this.getPopup('popup-edit-group').close()
 					uni.showToast({
 						title: '修改成功',
 						icon: 'success'
@@ -941,11 +961,11 @@
 
 			// 取消编辑分组
 			cancelEditGroup() {
-				this.$refs['popup-edit-group'].close()
+				this.getPopup('popup-edit-group').close()
 			},
 
 			// 归档分组
-			archiveGroup(group) {
+			archiveGroup(group: TaskGroup) {
 				uni.showModal({
 					title: '归档确认',
 					content: `确定要归档分组「${group.name}」吗？归档后分组将从列表中隐藏。`,
@@ -973,7 +993,7 @@
 			},
 
 			// 删除分组
-			deleteGroup(group) {
+			deleteGroup(group: TaskGroup) {
 				const taskCount = this.taskList.filter(t => this.getTaskGroupId(t) === group._id).length
 				const content = taskCount > 0
 					? `分组「${group.name}」下有 ${taskCount} 个任务，删除分组后这些任务将变为未分组状态。确定删除吗？`
@@ -1036,7 +1056,7 @@
 				})
 			},
 
-			openTaskHistory(page) {
+			openTaskHistory(page: 'list-archived' | 'list-done') {
 				uni.navigateTo({
 					url: `/pages/opendb-task/${page}?id=${this.project_id}&name=${encodeURIComponent(this.project_name)}`
 				})
@@ -1046,7 +1066,7 @@
 			async loadProjectInfo() {
 				try {
 					const db = uniCloud.database()
-					const { result } = await db.collection('opendb-projects')
+					const { result }: { result: { data: Pick<ProjectRow, 'name'>[] } } = await db.collection('opendb-projects')
 						.doc(this.project_id)
 						.field('name')
 						.get()
@@ -1063,7 +1083,7 @@
 			},
 
 			// 生成随机颜色
-			getRandomColor(text) {
+			getRandomColor(text: string) {
 				const colors = [
 					'#f56a00', '#7265e6', '#ffbf00', '#00a2ae',
 					'#87d068', '#108ee9', '#722ed1', '#eb2f96'
@@ -1073,7 +1093,7 @@
 			},
 
 			// 处理优先级变更（乐观更新）
-			handlePriorityChange({ taskId, priority }) {
+			handlePriorityChange({ taskId, priority }: { taskId: string; priority: number }) {
 				const taskIndex = this.taskList.findIndex(t => t._id === taskId)
 				if (taskIndex === -1) return
 
@@ -1083,7 +1103,7 @@
 				// 乐观更新 UI
 				this.taskList[taskIndex].priority = priority
 
-				const priorityText = PRIORITY_MAP[priority] || '未知'
+				const priorityText = PRIORITY_OPTIONS.find(option => option.value === priority)?.text || '未知'
 				uni.showToast({
 					title: `优先级: ${priorityText}`,
 					icon: 'success'
@@ -1105,7 +1125,7 @@
 			},
 
 			// 快速编辑更新回调
-			onQuickEditUpdate(data) {
+			onQuickEditUpdate(data: QuickEditUpdate) {
 				const { type, taskId, value } = data
 				const taskIndex = this.taskList.findIndex(task => task._id === taskId)
 				if (taskIndex !== -1) {
@@ -1134,7 +1154,7 @@
 				})
 			}
 		}
-	}
+	})
 </script>
 
 <style scoped>

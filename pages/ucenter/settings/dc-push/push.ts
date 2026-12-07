@@ -1,13 +1,12 @@
 /**
  * 判断Push是否开启
  */
-function isTurnedOnPush(){
-	var isOn = undefined;
+function isTurnedOnPush(): boolean | undefined {
 	try{
 		if('iOS' == plus.os.name){
-			var types = 0;
-			var app = plus.ios.invoke('UIApplication', 'sharedApplication');
-			var settings = plus.ios.invoke(app, 'currentUserNotificationSettings');
+			let types: number;
+			const app: PlusIosInstanceObject = plus.ios.invoke('UIApplication', 'sharedApplication');
+			const settings: PlusIosInstanceObject | null = plus.ios.invoke(app, 'currentUserNotificationSettings');
 			if(settings){
 				types = settings.plusGetAttribute('types');
 				plus.ios.deleteObject(settings);
@@ -15,16 +14,17 @@ function isTurnedOnPush(){
 				types = plus.ios.invoke(app, 'enabledRemoteNotificationTypes');
 			}
 			plus.ios.deleteObject(app);
-			isOn = (0!=types);
+			return 0 != types;
 		}else{
-			var main = plus.android.runtimeMainActivity();
-			var manager = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
-			isOn = plus.android.invoke(manager, 'isPushTurnedOn', main);
+			const main = plus.android.runtimeMainActivity();
+			const manager: PlusAndroidInstanceObject = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
+			const enabled: unknown = plus.android.invoke(manager, 'isPushTurnedOn', main);
+			return typeof enabled === 'boolean' ? enabled : undefined;
 		}
 	}catch(e){
 		console.error('exception in isTurnedOnPush@dc-push!!');
 	}
-	return isOn;
+	return undefined;
 }
 
 /**
@@ -40,8 +40,8 @@ function turnOnPush(){
 				settingInIos();
 			}
 		}else{
-			var main = plus.android.runtimeMainActivity();
-			var manager = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
+			const main = plus.android.runtimeMainActivity();
+			const manager: PlusAndroidInstanceObject = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
 			plus.android.invoke(manager, 'turnOnPush', main);
 		}
 	}catch(e){
@@ -59,8 +59,8 @@ function trunOffPush(){
 		if('iOS' == plus.os.name){
 			// 这里不做任何操作（不引导用户关闭应用的推送能力），应该通知业务服务器不向此用户下发推送消息
 		}else{
-			var main = plus.android.runtimeMainActivity();
-			var manager = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
+			const main = plus.android.runtimeMainActivity();
+			const manager: PlusAndroidInstanceObject = plus.android.invoke('com.igexin.sdk.PushManager', 'getInstance');
 			plus.android.invoke(manager, 'turnOffPush', main);
 		}
 	}catch(e){
@@ -73,13 +73,13 @@ function trunOffPush(){
  */
 function settingInIos(){
 	try{
-	if('iOS' == plus.os.name){
-		var app = plus.ios.invoke('UIApplication', 'sharedApplication');
-		var setting = plus.ios.invoke('NSURL', 'URLWithString:', 'app-settings:');
-		plus.ios.invoke(app, 'openURL:', setting);
-		plus.ios.deleteObject(setting);
-		plus.ios.deleteObject(app);
-	}
+		if('iOS' == plus.os.name){
+			const app: PlusIosInstanceObject = plus.ios.invoke('UIApplication', 'sharedApplication');
+			const setting: PlusIosInstanceObject = plus.ios.invoke('NSURL', 'URLWithString:', 'app-settings:');
+			plus.ios.invoke(app, 'openURL:', setting);
+			plus.ios.deleteObject(setting);
+			plus.ios.deleteObject(app);
+		}
 	}catch(e){
 		console.error('exception in settingInIos@dc-push!!');
 	}
@@ -89,12 +89,11 @@ function settingInIos(){
  */
 function settingInAndroid(){
 	if (uni.getSystemInfoSync().platform == "android") {
-		var main = plus.android.runtimeMainActivity();
-		var Intent = plus.android.importClass('android.content.Intent');  
-		var Settings = plus.android.importClass('android.provider.Settings');  
-		var intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+		const main = plus.android.runtimeMainActivity();
+		const action: string = plus.android.getAttribute('android.provider.Settings', 'ACTION_APPLICATION_DETAILS_SETTINGS');
+		const intent = plus.android.newObject('android.content.Intent', action);
 		// 安卓跳转设置页面详细查看(https://ask.dcloud.net.cn/question/14732)
-		main.startActivity(intent);
+		plus.android.invoke(main, 'startActivity', intent);
 	}
 }
 /**

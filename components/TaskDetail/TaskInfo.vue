@@ -32,26 +32,35 @@
 				:value="task.priority"
 				:range="priorityOptions"
 				@change="handlePriorityChange">
-				<view class="info-picker">{{ priorityOptions[task.priority] }}</view>
+				<view class="info-picker">{{ task.priority == null ? '' : priorityOptions[task.priority] }}</view>
 			</picker>
 		</view>
 	</view>
 </template>
 
-<script>
-import { isOverdue, PRIORITY_OPTIONS } from '@/utils/task.js'
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { Assignee, DateValue, MemberOption, TaskRow, ValueEvent } from '@/common/task-types'
+import { isOverdue, PRIORITY_OPTIONS } from '@/utils/task'
 
-export default {
+type TaskInfoRow = Pick<TaskRow, 'deadline' | 'priority'> & { assignee?: Extract<Assignee, string | null> }
+
+export default defineComponent({
 	name: 'TaskInfo',
 	props: {
 		task: {
-			type: Object,
+			type: Object as PropType<TaskInfoRow>,
 			required: true
 		},
 		members: {
-			type: Array,
+			type: Array as PropType<MemberOption[]>,
 			default: () => []
 		}
+	},
+	emits: {
+		'assignee-change': (_assigneeId: string) => true,
+		'deadline-change': (_date: string) => true,
+		'priority-change': (_priority: number) => true
 	},
 	data() {
 		return {
@@ -61,31 +70,31 @@ export default {
 		}
 	},
 	computed: {
-		isOverdue() {
+		isOverdue(): boolean {
 			return isOverdue(this.localDeadline)
 		}
 	},
 	watch: {
-		'task.assignee'(val) {
+		'task.assignee'(val: TaskInfoRow['assignee']): void {
 			this.localAssignee = val || ''
 		},
-		'task.deadline'(val) {
+		'task.deadline'(val: DateValue): void {
 			this.localDeadline = val || ''
 		}
 	},
 	methods: {
-		handleAssigneeChange(val) {
+		handleAssigneeChange(val: string): void {
 			this.$emit('assignee-change', val)
 		},
-		handleDeadlineChange(val) {
+		handleDeadlineChange(val: string): void {
 			this.$emit('deadline-change', val)
 		},
-		handlePriorityChange(e) {
-			const priority = parseInt(e.detail.value)
+		handlePriorityChange(e: ValueEvent<string | number>): void {
+			const priority = parseInt(String(e.detail.value))
 			this.$emit('priority-change', priority)
 		}
 	}
-}
+})
 </script>
 
 <style scoped>

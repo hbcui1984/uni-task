@@ -1,13 +1,11 @@
-/**
- * 日期格式化工具函数
- */
+import type { DateValue } from '@/common/task-types'
 
 /**
  * 数字补零
  * @param {number} num
  * @returns {string}
  */
-function padZero(num) {
+function padZero(num: number) {
 	return num < 10 ? `0${num}` : `${num}`
 }
 
@@ -16,7 +14,7 @@ function padZero(num) {
  * @param {Date|number|string} date
  * @returns {string}
  */
-export function formatDate(date) {
+export function formatDate(date: DateValue) {
 	if (!date) return ''
 	const d = new Date(date)
 	const year = d.getFullYear()
@@ -30,7 +28,7 @@ export function formatDate(date) {
  * @param {Date|number|string} date
  * @returns {string}
  */
-export function formatDateTime(date) {
+export function formatDateTime(date: DateValue) {
 	if (!date) return ''
 	const d = new Date(date)
 	const year = d.getFullYear()
@@ -46,7 +44,7 @@ export function formatDateTime(date) {
  * @param {Date|number|string} date
  * @returns {string}
  */
-export function formatDateCN(date) {
+export function formatDateCN(date: DateValue) {
 	if (!date) return ''
 	const d = new Date(date)
 	return `${d.getMonth() + 1}月${d.getDate()}日`
@@ -57,7 +55,7 @@ export function formatDateCN(date) {
  * @param {Date|number|string} date
  * @returns {string}
  */
-export function formatDateTimeCN(date) {
+export function formatDateTimeCN(date: DateValue) {
 	if (!date) return ''
 	const d = new Date(date)
 	const month = d.getMonth() + 1
@@ -72,7 +70,7 @@ export function formatDateTimeCN(date) {
  * @param {Date|number|string} date
  * @returns {string}
  */
-export function formatTime(date) {
+export function formatTime(date: DateValue) {
 	if (!date) return ''
 	const d = new Date(date)
 	const hours = padZero(d.getHours())
@@ -85,7 +83,7 @@ export function formatTime(date) {
  * @param {string} dateStr - YYYY-MM-DD 格式的日期字符串
  * @returns {string}
  */
-export function formatDateLabel(dateStr) {
+export function formatDateLabel(dateStr?: string) {
 	if (!dateStr) return ''
 	const date = new Date(dateStr)
 	const today = new Date()

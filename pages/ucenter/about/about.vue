@@ -32,14 +32,16 @@
 		</view>
 	</view>
 </template>
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import config from '@/uni-starter.config'
 // #ifdef APP
 	import UniShare from '@/uni_modules/uni-share/js_sdk/uni-share.js';
 	const uniShare = new UniShare()
 // #endif
 	import uniIdPagesConfig from '@/uni_modules/uni-id-pages/config.js';
-	import uqrcode from "@/uni_modules/Sansnn-uQRCode/components/uqrcode/uqrcode"
-	export default {
+	import uqrcode from "@/uni_modules/Sansnn-uQRCode/components/uqrcode/uqrcode.vue"
+	export default defineComponent({
 		components:{
 			uqrcode
 		},
@@ -55,18 +57,15 @@
 		// #endif
 		onLoad() {
 			// #ifdef APP-PLUS
-			this.version = plus.runtime.version
+			this.version = plus.runtime.version ?? this.version
 			// #endif
 		},
 		computed: {
-			uniStarterConfig() {
-				return getApp().globalData.config
-			},
 			agreements() {
 				if(!uniIdPagesConfig.agreements){
 					return []
 				}
-				let {serviceUrl,privacyUrl} = uniIdPagesConfig.agreements
+				const {serviceUrl,privacyUrl} = uniIdPagesConfig.agreements
 				return [
 					{
 						url:serviceUrl,
@@ -82,19 +81,18 @@
 		data() {
 			return {
 				version: "V1.0.0",
-				year: "2020",
-				about: {}
+				year: new Date().getFullYear(),
+				about: config.about
 			};
 		},
 		created() {
-			this.about = this.uniStarterConfig.about
 			uni.setNavigationBarTitle({
 				title: '关于 ' + this.about.appName
 			})
-			this.year = (new Date).getFullYear()
 		},
+		// #ifdef APP
 		onNavigationBarButtonTap() {
-			let {
+			const {
 				download,
 				appName,
 				slogan,
@@ -150,14 +148,14 @@
 					}
 				],
 				cancelText: "取消分享",
-			}, e => { //callback
-			})
+			}, () => {})
 		},
+		// #endif
 		methods: {
 			navigateTo({
 				url,
 				title
-			}) {
+			}: { url: string; title: string }) {
 				uni.navigateTo({
 					url: '/uni_modules/uni-id-pages/pages/common/webview/webview?url=' + url + '&title=' + title,
 					success: res => {},
@@ -166,7 +164,7 @@
 				});
 			}
 		}
-	}
+	})
 </script>
 <style lang="scss" scoped>
 	/* #ifndef APP-NVUE */

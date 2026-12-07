@@ -42,19 +42,35 @@
 </view>
 </template>
 
-<script>
+<script lang="ts">
+	import { defineComponent } from 'vue'
+	import { store } from '@/uni_modules/uni-id-pages/common/store'
+	import { tabBarSkin } from '@/common/tabbar-theme'
 	// #ifdef APP-PLUS
 	import checkUpdate from '@/uni_modules/uni-upgrade-center-app/utils/check-update';
 	import callCheckVersion from '@/uni_modules/uni-upgrade-center-app/utils/call-check-version';
+	import config from '@/uni-starter.config'
 	// #endif
 	// #ifdef APP
 	import UniShare from '@/uni_modules/uni-share/js_sdk/uni-share.js';
 	const uniShare = new UniShare()
 	// #endif
 	const db = uniCloud.database();
-	import { store } from '@/uni_modules/uni-id-pages/common/store.js'
-	import { tabBarSkin } from '@/common/tabbar-theme.js'
-	export default {
+
+	type UcenterMenuItem = {
+		title: string
+		icon: string
+		to?: string
+		event?: 'checkVersion'
+		rightText?: string
+		showBadge?: boolean
+	}
+
+	// #ifdef APP-PLUS
+	type AppVersion = { version?: string; versionCode?: string | number; hasNew?: boolean }
+	// #endif
+
+	export default defineComponent({
 		mixins: [tabBarSkin],
 		// #ifdef APP
 		onBackPress({from}) {
@@ -67,36 +83,35 @@
 		},
 		// #endif
 		data() {
-			return {
-				ucenterList: [
-					[
-						{
-							"title": "个人资料",
-							"to": '/uni_modules/uni-id-pages/pages/userinfo/userinfo',
-							"icon": "person"
-						},
-						{
-							"title": "账号设置",
-							"to": '/pages/ucenter/settings/settings',
-							"icon": "gear"
-						}
-					],
-					[
-						{
-							"title": "意见反馈",
-							"to": '/uni_modules/uni-feedback/pages/opendb-feedback/opendb-feedback',
-							"icon": "help"
-						}
-					],
-					// #ifdef APP-PLUS
-					[{
-						"title": "关于",
-						"to": '/pages/ucenter/about/about',
-						"icon": "info"
-					}]
-					// #endif
-				]
-			}
+			const ucenterList: UcenterMenuItem[][] = [
+				[
+					{
+						"title": "个人资料",
+						"to": '/uni_modules/uni-id-pages/pages/userinfo/userinfo',
+						"icon": "person"
+					},
+					{
+						"title": "账号设置",
+						"to": '/pages/ucenter/settings/settings',
+						"icon": "gear"
+					}
+				],
+				[
+					{
+						"title": "意见反馈",
+						"to": '/uni_modules/uni-feedback/pages/opendb-feedback/opendb-feedback',
+						"icon": "help"
+					}
+				],
+				// #ifdef APP-PLUS
+				[{
+					"title": "关于",
+					"to": '/pages/ucenter/about/about',
+					"icon": "info"
+				}]
+				// #endif
+			]
+			return { ucenterList }
 		},
 		// #ifdef APP-PLUS
 		onLoad() {
@@ -114,13 +129,10 @@
 				return store.hasLogin
 			},
 			// #ifdef APP-PLUS
-			appVersion() {
-				return getApp().appVersion || {}
-			},
-			// #endif
-			appConfig() {
-				return getApp().globalData.config
+			appVersion(): AppVersion {
+				return getApp<{ appVersion?: AppVersion }>().appVersion || {}
 			}
+			// #endif
 		},
 		methods: {
 			// #ifdef APP-PLUS
@@ -128,7 +140,7 @@
 				const versionText = this.appVersion.version && this.appVersion.versionCode
 					? this.appVersion.version + '-' + this.appVersion.versionCode
 					: ''
-				const item = {
+				const item: UcenterMenuItem = {
 					title: '检查更新',
 					rightText: versionText,
 					event: 'checkVersion',
@@ -143,7 +155,7 @@
 				this.ucenterList[1].splice(index, 1, item)
 			},
 			async checkVersion() {
-				let res = await callCheckVersion()
+				const res = await callCheckVersion()
 				if (res.result.code > 0) {
 					checkUpdate()
 				} else {
@@ -154,10 +166,12 @@
 				}
 			},
 			// #endif
-			ucenterListClick(item) {
-				if (!item.to && item.event) {
-					this[item.event]();
+			ucenterListClick(item: UcenterMenuItem) {
+				// #ifdef APP-PLUS
+				if (!item.to && item.event === 'checkVersion') {
+					this.checkVersion()
 				}
+				// #endif
 			},
 			toUserInfo() {
 				uni.navigateTo({
@@ -165,25 +179,25 @@
 				})
 			},
 			async share() {
-				let {result} = await db.collection('uni-id-users').where("'_id' == $cloudEnv_uid").field('my_invite_code').get()
-				let myInviteCode = result.data[0].my_invite_code
+				const { result } = await db.collection('uni-id-users').where("'_id' == $cloudEnv_uid").field('my_invite_code').get()
+				const user: { my_invite_code?: string } | undefined = result.data[0]
+				const myInviteCode = user?.my_invite_code
 				if(!myInviteCode){
 					return uni.showToast({
 						title: '请检查uni-config-center中uni-id配置，是否已启用 autoSetInviteCode',
 						icon: 'none'
 					});
 				}
-				let {
+				// #ifdef APP-PLUS
+				const {
 					appName,
 					logo,
-					company,
 					slogan
-				} = this.appConfig.about
-				// #ifdef APP-PLUS
+				} = config.about
 				uniShare.show({
 					content: {
 						type: 0,
-						href: this.appConfig.h5.url +
+						href: config.h5.url +
 							`/#/pages/ucenter/invite/invite?code=uniInvitationCode:${myInviteCode}`,
 						title: appName,
 						summary: slogan,
@@ -232,12 +246,11 @@
 						}
 					],
 					cancelText: "取消分享",
-				}, e => {
-				})
+				}, () => {})
 				// #endif
 			}
 		}
-	}
+	})
 </script>
 
 <style lang="scss" scoped>
